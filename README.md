@@ -50,3 +50,12 @@ Then open http://localhost:4600. Without a `data.json`, the viewer shows `sample
 ## Your data stays local
 
 `config.json`, `captures/`, `data.json`, `avatars/` and `media/` hold your real data and are gitignored. Keep them out of commits.
+
+## Why it works this way
+
+The main design decisions and their reasons are in [`docs/adr/`](docs/adr/):
+
+1. [The user scrolls; the tool never browses](docs/adr/0001-the-user-scrolls.md)
+2. [The capture leaves the page through the user's click](docs/adr/0002-the-download-is-the-users-click.md)
+3. [Reactions and comments are dated by when they were captured](docs/adr/0003-reactions-use-capture-time.md)
+4. [Only synthetic people appear in public](docs/adr/0004-sample-data-only-in-public.md)
