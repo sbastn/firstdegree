@@ -1,0 +1,718 @@
+{
+  "capturedAt": "2026-12-01T09:30",
+  "synthetic": true,
+  "people": [
+    {
+      "id": "marta-lindqvist",
+      "name": "Marta Lindqvist",
+      "headline": "Head of Product at a logistics startup",
+      "relation": "connection",
+      "profileUrl": "",
+      "posts": [
+        {
+          "date": "2026-11-01T18:11",
+          "text": "Wrote up how we migrated off a legacy checkout without a big-bang rewrite.",
+          "url": ""
+        }
+      ],
+      "reactions": [
+        {
+          "date": "2026-11-27T02:22",
+          "kind": "support",
+          "onPostBy": "Nina Petrova",
+          "snippet": "What AI tooling actually changed on our team",
+          "url": ""
+        }
+      ],
+      "comments": []
+    },
+    {
+      "id": "tomas-ferreira",
+      "name": "Tomás Ferreira",
+      "headline": "Staff Engineer, payments",
+      "relation": "connection",
+      "profileUrl": "",
+      "posts": [],
+      "reactions": [
+        {
+          "date": "2026-11-25T21:44",
+          "kind": "like",
+          "onPostBy": "Grace Liu",
+          "snippet": "Why we stopped doing quarterly OKRs",
+          "url": ""
+        }
+      ],
+      "comments": [
+        {
+          "date": "2026-11-29T23:23",
+          "text": "This matches what we saw. The hardest part was convincing sales.",
+          "onPostBy": "Aisha Rahman",
+          "snippet": "Speed is a feature: shaving 2s off first load",
+          "url": ""
+        },
+        {
+          "date": "2026-11-26T08:26",
+          "text": "Congrats to the whole team, this was a long one.",
+          "onPostBy": "Ben Hartley",
+          "snippet": "Why we stopped doing quarterly OKRs",
+          "url": ""
+        }
+      ]
+    },
+    {
+      "id": "aisha-rahman",
+      "name": "Aisha Rahman",
+      "headline": "Design Director, healthcare SaaS",
+      "relation": "connection",
+      "profileUrl": "",
+      "posts": [
+        {
+          "date": "2026-11-30T17:06",
+          "text": "Five things I learned running 40 customer interviews this quarter. #4 surprised me.",
+          "url": ""
+        },
+        {
+          "date": "2026-11-30T13:29",
+          "text": "Shipped the thing we've been stuck on since March. The fix wasn't technical, it was getting three teams in one room.",
+          "url": ""
+        },
+        {
+          "date": "2026-11-29T15:03",
+          "text": "Wrote up how we migrated off a legacy checkout without a big-bang rewrite.",
+          "url": ""
+        }
+      ],
+      "reactions": [
+        {
+          "date": "2026-12-01T00:36",
+          "kind": "like",
+          "onPostBy": "Nina Petrova",
+          "snippet": "What AI tooling actually changed on our team",
+          "url": ""
+        },
+        {
+          "date": "2026-11-30T07:31",
+          "kind": "support",
+          "onPostBy": "Nina Petrova",
+          "snippet": "What AI tooling actually changed on our team",
+          "url": ""
+        }
+      ],
+      "comments": []
+    },
+    {
+      "id": "jonas-weber",
+      "name": "Jonas Weber",
+      "headline": "Founder, two-person dev studio",
+      "relation": "connection",
+      "profileUrl": "",
+      "posts": [
+        {
+          "date": "2026-10-29T11:17",
+          "text": "Unpopular opinion: your roadmap is a list of guesses. Treat it that way and planning gets easier.",
+          "url": ""
+        },
+        {
+          "date": "2026-10-21T03:11",
+          "text": "Our status page used to be green while customers were angry. Here's how we changed what we measure.",
+          "url": ""
+        },
+        {
+          "date": "2026-10-09T02:00",
+          "text": "Wrote up how we migrated off a legacy checkout without a big-bang rewrite.",
+          "url": ""
+        }
+      ],
+      "reactions": [
+        {
+          "date": "2026-11-20T15:15",
+          "kind": "love",
+          "onPostBy": "Grace Liu",
+          "snippet": "Why we stopped doing quarterly OKRs",
+          "url": ""
+        },
+        {
+          "date": "2026-11-09T03:56",
+          "kind": "like",
+          "onPostBy": "Grace Liu",
+          "snippet": "Why we stopped doing quarterly OKRs",
+          "url": ""
+        },
+        {
+          "date": "2026-10-31T02:50",
+          "kind": "funny",
+          "onPostBy": "Sofia Rossi",
+          "snippet": "Notes from a year of shipping weekly",
+          "url": ""
+        }
+      ],
+      "comments": []
+    },
+    {
+      "id": "priya-nair",
+      "name": "Priya Nair",
+      "headline": "UX Researcher",
+      "relation": "connection",
+      "profileUrl": "",
+      "posts": [
+        {
+          "date": "2026-11-12T04:34",
+          "text": "Unpopular opinion: your roadmap is a list of guesses. Treat it that way and planning gets easier.",
+          "url": ""
+        }
+      ],
+      "reactions": [
+        {
+          "date": "2026-11-05T07:17",
+          "kind": "support",
+          "onPostBy": "Nina Petrova",
+          "snippet": "The hidden cost of feature flags",
+          "url": ""
+        }
+      ],
+      "comments": [
+        {
+          "date": "2026-11-28T06:04",
+          "text": "The bit about deprecation is underrated.",
+          "onPostBy": "Hannah Kim",
+          "snippet": "Notes from a year of shipping weekly",
+          "url": ""
+        }
+      ]
+    },
+    {
+      "id": "daniel-okafor",
+      "name": "Daniel Okafor",
+      "headline": "Engineering Manager, platform",
+      "relation": "connection",
+      "profileUrl": "",
+      "posts": [
+        {
+          "date": "2026-12-01T00:18",
+          "text": "Unpopular opinion: your roadmap is a list of guesses. Treat it that way and planning gets easier.",
+          "url": ""
+        }
+      ],
+      "reactions": [
+        {
+          "date": "2026-11-28T20:20",
+          "kind": "insightful",
+          "onPostBy": "Jonas Weber",
+          "snippet": "Speed is a feature: shaving 2s off first load",
+          "url": ""
+        }
+      ],
+      "comments": [
+        {
+          "date": "2026-11-30T17:11",
+          "text": "The bit about deprecation is underrated.",
+          "onPostBy": "Lucía Moreno",
+          "snippet": "The case against dark patterns in cancellation flows",
+          "url": ""
+        },
+        {
+          "date": "2026-11-29T17:56",
+          "text": "This matches what we saw. The hardest part was convincing sales.",
+          "onPostBy": "Grace Liu",
+          "snippet": "Why we stopped doing quarterly OKRs",
+          "url": ""
+        }
+      ]
+    },
+    {
+      "id": "lucia-moreno",
+      "name": "Lucía Moreno",
+      "headline": "Product Designer, fintech",
+      "relation": "connection",
+      "profileUrl": "",
+      "posts": [
+        {
+          "date": "2026-11-22T11:40",
+          "text": "Wrote up how we migrated off a legacy checkout without a big-bang rewrite.",
+          "url": ""
+        }
+      ],
+      "reactions": [
+        {
+          "date": "2026-11-26T03:09",
+          "kind": "like",
+          "onPostBy": "Ines Okonkwo",
+          "snippet": "How we run discovery with only one designer",
+          "url": ""
+        },
+        {
+          "date": "2026-11-26T02:30",
+          "kind": "celebrate",
+          "onPostBy": "Grace Liu",
+          "snippet": "Why we stopped doing quarterly OKRs",
+          "url": ""
+        },
+        {
+          "date": "2026-11-25T01:07",
+          "kind": "love",
+          "onPostBy": "Yuki Tanaka",
+          "snippet": "The hidden cost of feature flags",
+          "url": ""
+        },
+        {
+          "date": "2026-11-22T05:49",
+          "kind": "insightful",
+          "onPostBy": "Pedro Alves",
+          "snippet": "The case against dark patterns in cancellation flows",
+          "url": ""
+        }
+      ],
+      "comments": []
+    },
+    {
+      "id": "ben-hartley",
+      "name": "Ben Hartley",
+      "headline": "CTO, B2B analytics",
+      "relation": "connection",
+      "profileUrl": "",
+      "posts": [
+        {
+          "date": "2026-12-01T00:14",
+          "text": "Shipped the thing we've been stuck on since March. The fix wasn't technical, it was getting three teams in one room.",
+          "url": ""
+        },
+        {
+          "date": "2026-11-18T02:56",
+          "text": "Five things I learned running 40 customer interviews this quarter. #4 surprised me.",
+          "url": ""
+        },
+        {
+          "date": "2026-10-24T05:58",
+          "text": "Burnout is a planning problem before it's a people problem.",
+          "url": ""
+        }
+      ],
+      "reactions": [
+        {
+          "date": "2026-11-21T23:00",
+          "kind": "funny",
+          "onPostBy": "Pedro Alves",
+          "snippet": "The case against dark patterns in cancellation flows",
+          "url": ""
+        },
+        {
+          "date": "2026-10-15T11:04",
+          "kind": "like",
+          "onPostBy": "Priya Nair",
+          "snippet": "The case against dark patterns in cancellation flows",
+          "url": ""
+        },
+        {
+          "date": "2026-10-11T11:26",
+          "kind": "love",
+          "onPostBy": "Nina Petrova",
+          "snippet": "What AI tooling actually changed on our team",
+          "url": ""
+        }
+      ],
+      "comments": [
+        {
+          "date": "2026-10-22T06:37",
+          "text": "This matches what we saw. The hardest part was convincing sales.",
+          "onPostBy": "Grace Liu",
+          "snippet": "Why we stopped doing quarterly OKRs",
+          "url": ""
+        },
+        {
+          "date": "2026-10-07T16:52",
+          "text": "Would love to read more about how you measured this.",
+          "onPostBy": "Pedro Alves",
+          "snippet": "The case against dark patterns in cancellation flows",
+          "url": ""
+        }
+      ]
+    },
+    {
+      "id": "yuki-tanaka",
+      "name": "Yuki Tanaka",
+      "headline": "Frontend Engineer, design systems",
+      "relation": "connection",
+      "profileUrl": "",
+      "posts": [],
+      "reactions": [
+        {
+          "date": "2026-11-29T07:32",
+          "kind": "like",
+          "onPostBy": "Erik Johansson",
+          "snippet": "A field guide to pricing pages that convert",
+          "url": ""
+        }
+      ],
+      "comments": []
+    },
+    {
+      "id": "clara-dubois",
+      "name": "Clara Dubois",
+      "headline": "VP Customer Success",
+      "relation": "connection",
+      "profileUrl": "",
+      "posts": [
+        {
+          "date": "2026-11-23T11:27",
+          "text": "Wrote up how we migrated off a legacy checkout without a big-bang rewrite.",
+          "url": ""
+        },
+        {
+          "date": "2026-11-23T02:18",
+          "text": "Five things I learned running 40 customer interviews this quarter. #4 surprised me.",
+          "url": ""
+        },
+        {
+          "date": "2026-11-17T16:15",
+          "text": "Shipped the thing we've been stuck on since March. The fix wasn't technical, it was getting three teams in one room.",
+          "url": ""
+        }
+      ],
+      "reactions": [
+        {
+          "date": "2026-11-28T02:28",
+          "kind": "like",
+          "onPostBy": "Grace Liu",
+          "snippet": "Why we stopped doing quarterly OKRs",
+          "url": ""
+        },
+        {
+          "date": "2026-11-27T17:00",
+          "kind": "like",
+          "onPostBy": "Aisha Rahman",
+          "snippet": "Notes from a year of shipping weekly",
+          "url": ""
+        },
+        {
+          "date": "2026-11-23T03:37",
+          "kind": "like",
+          "onPostBy": "Nina Petrova",
+          "snippet": "What AI tooling actually changed on our team",
+          "url": ""
+        },
+        {
+          "date": "2026-11-20T18:41",
+          "kind": "funny",
+          "onPostBy": "Pedro Alves",
+          "snippet": "The case against dark patterns in cancellation flows",
+          "url": ""
+        }
+      ],
+      "comments": []
+    },
+    {
+      "id": "omar-haddad",
+      "name": "Omar Haddad",
+      "headline": "Product Manager, marketplaces",
+      "relation": "connection",
+      "profileUrl": "",
+      "posts": [],
+      "reactions": [
+        {
+          "date": "2026-11-21T05:50",
+          "kind": "support",
+          "onPostBy": "Victor Hugo Reyes",
+          "snippet": "Design critique without the ego",
+          "url": ""
+        },
+        {
+          "date": "2026-11-20T11:42",
+          "kind": "love",
+          "onPostBy": "Rhea Castellanos",
+          "snippet": "What AI tooling actually changed on our team",
+          "url": ""
+        },
+        {
+          "date": "2026-11-07T19:47",
+          "kind": "funny",
+          "onPostBy": "Tomás Ferreira",
+          "snippet": "What AI tooling actually changed on our team",
+          "url": ""
+        }
+      ],
+      "comments": [
+        {
+          "date": "2026-11-19T14:05",
+          "text": "This matches what we saw. The hardest part was convincing sales.",
+          "onPostBy": "Aisha Rahman",
+          "snippet": "Notes from a year of shipping weekly",
+          "url": ""
+        }
+      ]
+    },
+    {
+      "id": "sofia-rossi",
+      "name": "Sofia Rossi",
+      "headline": "Freelance brand designer",
+      "relation": "connection",
+      "profileUrl": "",
+      "posts": [
+        {
+          "date": "2026-11-29T13:11",
+          "text": "Unpopular opinion: your roadmap is a list of guesses. Treat it that way and planning gets easier.",
+          "url": ""
+        },
+        {
+          "date": "2026-11-26T08:46",
+          "text": "We replaced our weekly status meeting with a written update. Six months in, here's the honest review.",
+          "url": ""
+        },
+        {
+          "date": "2026-11-23T02:02",
+          "text": "Our status page used to be green while customers were angry. Here's how we changed what we measure.",
+          "url": ""
+        }
+      ],
+      "reactions": [
+        {
+          "date": "2026-11-23T16:44",
+          "kind": "celebrate",
+          "onPostBy": "Grace Liu",
+          "snippet": "Why we stopped doing quarterly OKRs",
+          "url": ""
+        }
+      ],
+      "comments": [
+        {
+          "date": "2026-11-28T15:41",
+          "text": "This matches what we saw. The hardest part was convincing sales.",
+          "onPostBy": "Daniel Okafor",
+          "snippet": "A field guide to pricing pages that convert",
+          "url": ""
+        },
+        {
+          "date": "2026-11-20T12:06",
+          "text": "We tried this and rolled it back. Curious what made it stick for you.",
+          "onPostBy": "Arjun Mehta",
+          "snippet": "What AI tooling actually changed on our team",
+          "url": ""
+        }
+      ]
+    },
+    {
+      "id": "erik-johansson",
+      "name": "Erik Johansson",
+      "headline": "Developer Advocate",
+      "relation": "connection",
+      "profileUrl": "",
+      "posts": [
+        {
+          "date": "2026-11-29T09:48",
+          "text": "Burnout is a planning problem before it's a people problem.",
+          "url": ""
+        },
+        {
+          "date": "2026-11-22T09:00",
+          "text": "Our status page used to be green while customers were angry. Here's how we changed what we measure.",
+          "url": ""
+        }
+      ],
+      "reactions": [
+        {
+          "date": "2026-11-27T18:25",
+          "kind": "like",
+          "onPostBy": "Grace Liu",
+          "snippet": "Why we stopped doing quarterly OKRs",
+          "url": ""
+        },
+        {
+          "date": "2026-11-18T21:32",
+          "kind": "like",
+          "onPostBy": "Daniel Okafor",
+          "snippet": "The case against dark patterns in cancellation flows",
+          "url": ""
+        },
+        {
+          "date": "2026-11-17T22:31",
+          "kind": "funny",
+          "onPostBy": "Grace Liu",
+          "snippet": "The case against dark patterns in cancellation flows",
+          "url": ""
+        },
+        {
+          "date": "2026-11-17T19:45",
+          "kind": "funny",
+          "onPostBy": "Leila Ahmadi",
+          "snippet": "Speed is a feature: shaving 2s off first load",
+          "url": ""
+        }
+      ],
+      "comments": []
+    },
+    {
+      "id": "hannah-kim",
+      "name": "Hannah Kim",
+      "headline": "COO, early-stage climate company",
+      "relation": "connection",
+      "profileUrl": "",
+      "posts": [],
+      "reactions": [
+        {
+          "date": "2026-11-30T04:22",
+          "kind": "like",
+          "onPostBy": "Grace Liu",
+          "snippet": "Why we stopped doing quarterly OKRs",
+          "url": ""
+        },
+        {
+          "date": "2026-11-28T12:45",
+          "kind": "celebrate",
+          "onPostBy": "Pedro Alves",
+          "snippet": "The case against dark patterns in cancellation flows",
+          "url": ""
+        }
+      ],
+      "comments": [
+        {
+          "date": "2026-11-29T08:52",
+          "text": "Saving this for our next planning cycle.",
+          "onPostBy": "Leila Ahmadi",
+          "snippet": "Why we stopped doing quarterly OKRs",
+          "url": ""
+        }
+      ]
+    },
+    {
+      "id": "rhea-castellanos",
+      "name": "Rhea Castellanos",
+      "headline": "Writes about product strategy · 80k followers",
+      "relation": "following",
+      "profileUrl": "",
+      "posts": [
+        {
+          "date": "2026-11-25T13:46",
+          "text": "Shipped the thing we've been stuck on since March. The fix wasn't technical, it was getting three teams in one room.",
+          "url": ""
+        },
+        {
+          "date": "2026-11-25T10:13",
+          "text": "Small team, big client. What I'd do differently if I started the project again.",
+          "url": ""
+        }
+      ],
+      "reactions": [
+        {
+          "date": "2026-12-01T08:06",
+          "kind": "like",
+          "onPostBy": "Victor Hugo Reyes",
+          "snippet": "Speed is a feature: shaving 2s off first load",
+          "url": ""
+        }
+      ],
+      "comments": []
+    },
+    {
+      "id": "mateo-lindgren",
+      "name": "Mateo Lindgren",
+      "headline": "Design systems newsletter · 45k followers",
+      "relation": "following",
+      "profileUrl": "",
+      "posts": [
+        {
+          "date": "2026-11-27T16:10",
+          "text": "Small team, big client. What I'd do differently if I started the project again.",
+          "url": ""
+        },
+        {
+          "date": "2026-11-25T11:38",
+          "text": "We cut our onboarding from 9 steps to 4. Activation went up, support tickets went down. Notes on what we removed and why.",
+          "url": ""
+        }
+      ],
+      "reactions": [
+        {
+          "date": "2026-11-30T17:40",
+          "kind": "celebrate",
+          "onPostBy": "Sam Carter",
+          "snippet": "The hidden cost of feature flags",
+          "url": ""
+        },
+        {
+          "date": "2026-11-30T06:29",
+          "kind": "funny",
+          "onPostBy": "Grace Liu",
+          "snippet": "Why we stopped doing quarterly OKRs",
+          "url": ""
+        },
+        {
+          "date": "2026-11-27T16:16",
+          "kind": "celebrate",
+          "onPostBy": "Nina Petrova",
+          "snippet": "Notes from a year of shipping weekly",
+          "url": ""
+        },
+        {
+          "date": "2026-11-25T07:33",
+          "kind": "funny",
+          "onPostBy": "Yuki Tanaka",
+          "snippet": "The hidden cost of feature flags",
+          "url": ""
+        }
+      ],
+      "comments": []
+    },
+    {
+      "id": "ines-okonkwo",
+      "name": "Ines Okonkwo",
+      "headline": "Founder coach, ex-YC · 120k followers",
+      "relation": "following",
+      "profileUrl": "",
+      "posts": [
+        {
+          "date": "2026-11-29T14:02",
+          "text": "Hot take: most design systems fail because nobody owns the boring parts. Tokens are easy. Deprecation is hard.",
+          "url": ""
+        },
+        {
+          "date": "2026-11-29T03:36",
+          "text": "Shipped the thing we've been stuck on since March. The fix wasn't technical, it was getting three teams in one room.",
+          "url": ""
+        },
+        {
+          "date": "2026-11-28T20:49",
+          "text": "Wrote up how we migrated off a legacy checkout without a big-bang rewrite.",
+          "url": ""
+        }
+      ],
+      "reactions": [
+        {
+          "date": "2026-11-30T04:08",
+          "kind": "insightful",
+          "onPostBy": "Ben Hartley",
+          "snippet": "A field guide to pricing pages that convert",
+          "url": ""
+        }
+      ],
+      "comments": []
+    },
+    {
+      "id": "arjun-mehta",
+      "name": "Arjun Mehta",
+      "headline": "Engineering leadership essays · 60k followers",
+      "relation": "following",
+      "profileUrl": "",
+      "posts": [
+        {
+          "date": "2026-11-28T21:13",
+          "text": "Shipped the thing we've been stuck on since March. The fix wasn't technical, it was getting three teams in one room.",
+          "url": ""
+        },
+        {
+          "date": "2026-11-26T01:27",
+          "text": "Five things I learned running 40 customer interviews this quarter. #4 surprised me.",
+          "url": ""
+        }
+      ],
+      "reactions": [
+        {
+          "date": "2026-11-29T12:43",
+          "kind": "celebrate",
+          "onPostBy": "Pedro Alves",
+          "snippet": "The case against dark patterns in cancellation flows",
+          "url": ""
+        }
+      ],
+      "comments": []
+    }
+  ]
+}
