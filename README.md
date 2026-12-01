@@ -22,6 +22,12 @@ You scroll your own feed. A watcher script records each item as it appears on sc
 
 ## Capture your feed
 
+### With Claude Code
+
+The repo includes a `/refresh-network` skill that runs the whole capture with you. Open Claude Code in this folder, with the [Claude in Chrome](https://claude.com/chrome) extension connected, and type `/refresh-network`. Claude opens your feed and adds the watcher. You scroll and click **Done doomscrolling**, and Claude merges the capture and opens the viewer. If `config.json` is missing, Claude asks for your name first.
+
+### By hand
+
 1. Open `https://www.linkedin.com/feed/` in Chrome.
 2. Open the DevTools console, paste the contents of `scripts/watcher.js`, and press Enter. A **Done doomscrolling** button appears at the bottom of the page.
 3. Scroll the feed as far as you like without reloading, then click **Done doomscrolling**. That saves a `firstdegree-capture-*.json` file to `~/Downloads`.

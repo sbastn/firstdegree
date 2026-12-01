@@ -5,3 +5,4 @@ captures/
 avatars/
 media/
 config.json
+.claude/settings.local.json
