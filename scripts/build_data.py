@@ -9,7 +9,21 @@ data.json accumulates across runs; items are de-duplicated.
 import json, re, sys, unicodedata
 from pathlib import Path
 
-SELF = {"sebastian hermida"}  # you, so your own activity doesn't count as a connection's
+CONFIG = Path(__file__).resolve().parent.parent / "config.json"
+SETUP = (f"Missing your name in {CONFIG.name}. Copy config.example.json to config.json and set \"me\" "
+         "to your name as LinkedIn shows it, so your own activity doesn't count as a connection's.")
+
+
+def load_self():
+    """Your name(s), lowercased: your own posts and reactions stay out of your network."""
+    try:
+        me = json.load(open(CONFIG)).get("me")
+    except FileNotFoundError:
+        sys.exit(SETUP)
+    names = {n.strip().lower() for n in ([me] if isinstance(me, str) else me or []) if n.strip()}
+    if not names or names == {"your name"}:
+        sys.exit(SETUP)
+    return names
 
 
 def slug(name, url):
@@ -38,6 +52,7 @@ def first_line(text, n=140):
 
 
 def main(capture_path, data_path="data.json"):
+    SELF = load_self()
     cap = json.load(open(capture_path))
     captured_at = cap["capturedAt"][:16]
     data_file = Path(data_path)

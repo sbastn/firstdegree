@@ -7,6 +7,8 @@ import json, shutil, subprocess, sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
+if not (ROOT / "config.json").exists():  # check before moving the capture, so it stays in Downloads
+    sys.exit("Missing config.json. Copy config.example.json to config.json and set \"me\" to your name as LinkedIn shows it.")
 downloads = sorted(Path.home().joinpath("Downloads").glob("firstdegree-capture-*.json"), key=lambda p: p.stat().st_mtime)
 if not downloads:
     sys.exit("No firstdegree-capture-*.json in ~/Downloads. Click “Done doomscrolling” in the LinkedIn tab first.")
