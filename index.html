@@ -15,6 +15,7 @@
   --cut-1: #8c8c8c;
   --cut-2: #c4c4c4;
   --cut-3: #e2e2e2;
+  --mark: #ffec5c;
   --gutter: 32px;
   --font: "Helvetica Neue", Helvetica, Arial, system-ui, sans-serif;
   color-scheme: light;
@@ -30,6 +31,7 @@
     --cut-1: #8a8a8a;
     --cut-2: #555555;
     --cut-3: #333333;
+    --mark: #6b5d00;
     color-scheme: dark;
   }
 }
@@ -50,6 +52,28 @@ header {
 }
 header h1 { font-size: 16px; font-weight: 700; }
 nav { margin-left: auto; display: flex; gap: 40px; }
+.search { display: flex; align-items: baseline; gap: 16px; margin-left: 40px; }
+.search.off { visibility: hidden; }
+.search input {
+  font: inherit; color: var(--ink); background: transparent; width: 280px;
+  border: 0; border-bottom: 1px solid var(--quiet); border-radius: 0; padding: 0 0 4px; outline: none;
+}
+.search input:focus { border-bottom-color: var(--ink); }
+.search input::-webkit-search-cancel-button { -webkit-appearance: none; display: none; }
+.field { position: relative; display: inline-flex; }
+.field input { padding-right: 28px; }
+#clear {
+  position: absolute; right: 0; bottom: 4px; width: 24px; height: 24px; display: grid; place-items: center;
+  background: none; border: 0; padding: 0; cursor: pointer; color: var(--quiet);
+}
+#clear[hidden] { display: none; }
+#clear:hover, #clear:focus-visible { color: var(--ink); }
+#clear svg { width: 11px; height: 11px; stroke: currentColor; stroke-width: 1.5; fill: none; }
+.search input::placeholder { color: var(--quiet); }
+#count { color: var(--quiet); white-space: nowrap; }
+mark { background: var(--mark); color: inherit; }
+.searching .text { -webkit-line-clamp: unset; }
+.empty a { color: var(--ink); text-decoration: underline; text-underline-offset: 3px; }
 nav a[aria-current="page"] { font-weight: 700; }
 nav a:hover { text-decoration: underline; text-underline-offset: 4px; }
 main { flex: 1; min-height: 0; padding: 40px var(--gutter) 0; }
@@ -91,6 +115,7 @@ a.item:hover .go, a.item:focus-visible .go { opacity: 1; }
 .col { display: flex; flex-direction: column; min-height: 0; }
 .col h2 { font-size: 16px; font-weight: 700; padding: 0 0 20px 12px; }
 .col ul { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding-bottom: 40px; scrollbar-width: thin; }
+.vh { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .none, .empty { color: var(--quiet); padding: 0 12px; }
 
 /* ---------- Timeline: one centered column ---------- */
@@ -149,6 +174,9 @@ main.v-stats { overflow-y: auto; }
   :root { --gutter: 16px; }
   header { padding-top: 16px; row-gap: 12px; }
   nav { width: 100%; margin-left: 0; gap: 28px; }
+  .search { order: 3; width: 100%; margin-left: 0; }
+  .field { flex: 1; min-width: 0; }
+  .search input { flex: 1; width: auto; min-width: 0; }
   main { padding-top: 24px; overflow-y: auto; }
   .cols { height: auto; grid-template-columns: 1fr; row-gap: 32px; }
   .col ul { overflow: visible; padding-bottom: 0; }
@@ -171,6 +199,14 @@ main.v-stats { overflow-y: auto; }
 <div class="app">
   <header>
     <h1>1st degree</h1>
+    <div class="search" role="search">
+      <label for="q" class="vh">Search</label>
+      <span class="field">
+        <input id="q" type="search" placeholder="Search people and posts" autocomplete="off" spellcheck="false">
+        <button type="button" id="clear" aria-label="Clear search" hidden><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M1 1l10 10M11 1 1 11"/></svg></button>
+      </span>
+      <span id="count" aria-live="polite"></span>
+    </div>
     <nav id="nav" aria-label="Views"></nav>
   </header>
   <main id="main"></main>
@@ -181,7 +217,7 @@ main.v-stats { overflow-y: auto; }
   const VIEWS = [["type", "By type"], ["timeline", "Timeline"], ["inbox", "Inbox"], ["stats", "Stats"]];
   const REACT = { like: "liked", celebrate: "celebrated", insightful: "found insightful", support: "supported", love: "loved", funny: "found funny", repost: "reposted" };
   const ARROW = '<svg class="go" viewBox="0 0 26 26" aria-hidden="true"><path d="M3 23 23 3M9 3h14v14"/></svg>';
-  const state = { data: null, people: new Map(), items: [], view: "type", person: null };
+  const state = { data: null, people: new Map(), items: [], view: "type", person: null, q: "", words: [] };
 
   const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   const initials = n => n.split(/\s+/).map(w => w[0]).slice(0, 2).join("").toUpperCase();
@@ -201,8 +237,8 @@ main.v-stats { overflow-y: auto; }
     : new Date(it.t).toLocaleString())}">${ago(it.t)}</time>`;
   function action(it) {
     if (it.type === "post") return "posted";
-    if (it.type === "reaction") return `${REACT[it.kind] || "reacted to"} ${esc(it.onPostBy)}’s post`;
-    return `commented on ${esc(it.onPostBy)}’s post`;
+    if (it.type === "reaction") return `${REACT[it.kind] || "reacted to"} ${hl(it.onPostBy)}’s post`;
+    return `commented on ${hl(it.onPostBy)}’s post`;
   }
   // The post's first image, saved locally at ingest (LinkedIn's own links expire).
   function mediaHTML(it) {
@@ -212,6 +248,50 @@ main.v-stats { overflow-y: auto; }
     return `<figure class="media${m.kind === "video" ? " is-video" : ""}"><img src="${esc(m.file)}" alt="${esc(m.alt)}" loading="lazy">${ms.length > 1 ? `<span class="more">+${ms.length - 1}</span>` : ""}</figure>`;
   }
   const textOf = it => it.type === "post" ? it.text : it.type === "comment" ? (it.text || it.snippet) : it.snippet;
+
+  // ---------- search ----------
+  // Fold case and accents one character at a time, so positions in the folded
+  // text line up with the original and matches can be highlighted in place.
+  function fold(s) {
+    let o = "";
+    for (let i = 0; i < s.length; i++) {
+      const f = s[i].normalize("NFD")[0].toLowerCase();
+      o += f.length === 1 ? f : s[i];
+    }
+    return o;
+  }
+  const matches = it => state.words.every(w => it.hay.includes(w));
+  const visible = () => state.words.length ? state.items.filter(matches) : state.items;
+  // Escape text and wrap every matched word in <mark>.
+  function hl(text) {
+    text = String(text ?? "");
+    if (!state.words.length) return esc(text);
+    const f = fold(text), spans = [];
+    for (const w of state.words) for (let i = f.indexOf(w); i >= 0; i = f.indexOf(w, i + 1)) spans.push([i, i + w.length]);
+    if (!spans.length) return esc(text);
+    spans.sort((a, b) => a[0] - b[0]);
+    let out = "", at = 0;
+    for (const [a, b] of spans) {
+      if (b <= at) continue;
+      const from = Math.max(a, at);
+      out += esc(text.slice(at, from)) + "<mark>" + esc(text.slice(from, b)) + "</mark>";
+      at = b;
+    }
+    return out + esc(text.slice(at));
+  }
+  function setQuery(q) {
+    state.q = q;
+    state.words = fold(q.trim()).split(/\s+/).filter(Boolean);
+  }
+  // Every link keeps the search, so switching views doesn't lose it.
+  function hashFor(view, extra = {}) {
+    const ps = new URLSearchParams();
+    if (extra.person) ps.set("person", extra.person);
+    if (state.q.trim()) ps.set("q", state.q.trim());
+    const qs = ps.toString();
+    return "#" + view + (qs ? "?" + qs : "");
+  }
+  const noMatch = what => `<p class="empty">No ${what} match “${esc(state.q.trim())}”. <a href="${hashFor(state.view).replace(/[?&]q=[^&]*/, "")}" data-clear>Clear search</a></p>`;
 
   // ---------- data ----------
   function ingest(data) {
@@ -227,6 +307,8 @@ main.v-stats { overflow-y: auto; }
       // Posts and comments carry their own date; LinkedIn never shows when someone reacted.
       it.t = new Date(it.type === "reaction" ? (it.firstSeen || it.date) : it.date).getTime();
       it.pt = it.postDate ? new Date(it.postDate).getTime() : 0;
+      const p = state.people.get(it.person);
+      it.hay = fold([p.name, p.headline, textOf(it), it.onPostBy].filter(Boolean).join("\n"));
     }
     items.sort((a, b) => b.t - a.t || b.pt - a.pt);
     state.items = items;
@@ -243,17 +325,34 @@ main.v-stats { overflow-y: auto; }
   function readHash() {
     const [view, rest] = location.hash.slice(1).split("?");
     state.view = VIEWS.some(([id]) => id === view) ? view : "type";
-    state.person = new URLSearchParams(rest || "").get("person");
+    const ps = new URLSearchParams(rest || "");
+    state.person = ps.get("person");
+    setQuery(ps.get("q") || "");
+    if (input.value !== state.q) input.value = state.q;
   }
   addEventListener("hashchange", () => { readHash(); render(); });
+  const input = document.getElementById("q");
+  input.addEventListener("input", () => {
+    setQuery(input.value);
+    history.replaceState(null, "", hashFor(state.view, { person: state.person }));
+    render();
+  });
+  input.addEventListener("keydown", e => { if (e.key === "Escape" && input.value) { input.value = ""; input.dispatchEvent(new Event("input")); } });
+  // "/" jumps to search from anywhere, as on most sites with one.
+  addEventListener("keydown", e => {
+    if (e.key === "/" && !e.metaKey && !e.ctrlKey && !/INPUT|TEXTAREA/.test(document.activeElement?.tagName) && state.view !== "stats") { e.preventDefault(); input.focus(); }
+  });
+  document.addEventListener("click", e => {
+    if (e.target.closest("[data-clear], #clear")) { e.preventDefault(); input.value = ""; input.dispatchEvent(new Event("input")); input.focus(); }
+  });
 
   // ---------- an item ----------
   function itemHTML(it, { byline = true } = {}) {
     const p = state.people.get(it.person);
     const head = byline
-      ? `<p class="head"><span class="name">${esc(p.name)}</span>${timeHTML(it)}</p>${it.type === "post" ? "" : `<p class="act">${action(it)}</p>`}`
-      : `<p class="head"><span class="name">${esc(p.name)}</span><span class="act">${action(it)}</span>${timeHTML(it)}</p>`;
-    const body = `${byline ? avatar(p) : ""}<div>${head}<p class="text">${esc(textOf(it))}</p>${mediaHTML(it)}</div>`;
+      ? `<p class="head"><span class="name">${hl(p.name)}</span>${timeHTML(it)}</p>${it.type === "post" ? "" : `<p class="act">${action(it)}</p>`}`
+      : `<p class="head"><span class="name">${hl(p.name)}</span><span class="act">${action(it)}</span>${timeHTML(it)}</p>`;
+    const body = `${byline ? avatar(p) : ""}<div>${head}<p class="text">${hl(textOf(it))}</p>${mediaHTML(it)}</div>`;
     return it.url
       ? `<li><a class="item" href="${esc(it.url)}" target="_blank" rel="noopener">${body}${ARROW}<span hidden> (opens LinkedIn)</span></a></li>`
       : `<li><div class="item">${body}</div></li>`;
@@ -262,18 +361,21 @@ main.v-stats { overflow-y: auto; }
   // ---------- views ----------
   function viewType() {
     const col = (type, label) => {
-      const list = state.items.filter(it => it.type === type);
+      const list = visible().filter(it => it.type === type);
+      const none = state.words.length ? `<p class="none">No ${label.toLowerCase()} match.</p>` : `<p class="none">None yet.</p>`;
       return `<section class="col" aria-labelledby="h-${type}"><h2 id="h-${type}">${label}</h2>
-        ${list.length ? `<ul>${list.map(it => itemHTML(it)).join("")}</ul>` : `<p class="none">None yet.</p>`}</section>`;
+        ${list.length ? `<ul>${list.map(it => itemHTML(it)).join("")}</ul>` : none}</section>`;
     };
+    if (state.words.length && !visible().length) return noMatch("posts, comments or reactions");
     return `<div class="cols">${col("post", "Posts")}${col("comment", "Comments")}${col("reaction", "Reactions")}</div>`;
   }
 
-  const viewTimeline = () => `<ul>${state.items.map(it => itemHTML(it)).join("")}</ul>`;
+  const viewTimeline = () => visible().length ? `<ul>${visible().map(it => itemHTML(it)).join("")}</ul>` : noMatch("posts, comments or reactions");
 
   function viewInbox() {
     const by = new Map();
-    for (const it of state.items) { if (!by.has(it.person)) by.set(it.person, []); by.get(it.person).push(it); }
+    for (const it of visible()) { if (!by.has(it.person)) by.set(it.person, []); by.get(it.person).push(it); }
+    if (!by.size) return noMatch("people or posts");
     const ids = [...by.keys()]; // already newest first
     const wide = matchMedia("(min-width: 901px)").matches;
     const sel = by.has(state.person) ? state.person : wide ? ids[0] : null;
@@ -283,11 +385,11 @@ main.v-stats { overflow-y: auto; }
     };
     const list = `<ul aria-label="People">${ids.map(id => {
       const p = state.people.get(id), its = by.get(id);
-      return `<li><a class="who" href="#inbox?person=${encodeURIComponent(id)}"${id === sel ? ' aria-current="true"' : ""}>
-        ${avatar(p)}<span class="name">${esc(p.name)}</span>${timeHTML(its[0])}<span class="counts">${counts(its)}</span></a></li>`;
+      return `<li><a class="who" href="${hashFor("inbox", { person: id })}"${id === sel ? ' aria-current="true"' : ""}>
+        ${avatar(p)}<span class="name">${hl(p.name)}</span>${timeHTML(its[0])}<span class="counts">${counts(its)}</span></a></li>`;
     }).join("")}</ul>`;
     const detail = sel
-      ? `<a class="back" href="#inbox">← All people</a><ul>${by.get(sel).map(it => itemHTML(it, { byline: false })).join("")}</ul>`
+      ? `<a class="back" href="${hashFor("inbox")}">← All people</a><ul>${by.get(sel).map(it => itemHTML(it, { byline: false })).join("")}</ul>`
       : "";
     return `<div class="inbox${state.person ? " has-sel" : ""}"><div class="ib-col">${list}</div><section class="ib-detail" aria-label="Activity">${detail}</section></div>`;
   }
@@ -338,9 +440,14 @@ main.v-stats { overflow-y: auto; }
   function render() {
     if (!state.data) return;
     document.getElementById("nav").innerHTML = VIEWS.map(([id, label]) =>
-      `<a href="#${id}"${state.view === id ? ' aria-current="page"' : ""}>${label}</a>`).join("");
+      `<a href="${hashFor(id)}"${state.view === id ? ' aria-current="page"' : ""}>${label}</a>`).join("");
     const main = document.getElementById("main");
-    main.className = "v-" + state.view;
+    main.className = "v-" + state.view + (state.words.length ? " searching" : "");
+    // Stats counts the whole capture, so search doesn't apply there.
+    document.querySelector(".search").classList.toggle("off", state.view === "stats");
+    const n = visible().length;
+    document.getElementById("clear").hidden = !state.q;
+    document.getElementById("count").textContent = state.words.length && state.view !== "stats" ? `${n} result${n === 1 ? "" : "s"}` : "";
     main.innerHTML = ({ type: viewType, timeline: viewTimeline, inbox: viewInbox, stats: viewStats })[state.view]();
   }
 
