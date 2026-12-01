@@ -59,8 +59,11 @@ def main(capture_path, data_path="data.json"):
         return p
 
     def add(lst, item, key):
-        if not any(key(x) == key(item) for x in lst):
+        old = next((x for x in lst if key(x) == key(item)), None)
+        if old is None:
             lst.append(item)
+        elif item.get("media") and not old.get("media"):
+            old["media"] = item["media"]  # a later run saw images that hadn't loaded before
 
     # A link guessed from page data can leak across items. Any link attached to more
     # than one distinct post is wrong for all of them, so drop it.
@@ -91,6 +94,7 @@ def main(capture_path, data_path="data.json"):
         actor, adeg, aurl = a.get("name"), a.get("degree"), a.get("url")
         name, deg, url, headline = au.get("name", ""), au.get("degree"), au.get("url", ""), au.get("headline", "")
         button, date, text, link = r.get("button"), r.get("date"), r.get("text", ""), r.get("url", "")
+        media = [{"src": m["src"], "kind": m.get("kind", "image"), "alt": m.get("alt", "")} for m in r.get("media") or []]
 
         if label == "promoted":
             stats["promoted"] += 1; continue
@@ -113,11 +117,11 @@ def main(capture_path, data_path="data.json"):
                 p = person(x["name"], x.get("url"), "connection" if adeg in ("1st", None) else "following", avatar=x.get("avatar", ""))
                 if action == "comment":
                     add(p["comments"], {"date": r.get("commentDate") or captured_at, "postDate": date, "firstSeen": captured_at,
-                                        "text": r.get("comment") or "", "onPostBy": name, "snippet": snippet, "url": link},
+                                        "text": r.get("comment") or "", "onPostBy": name, "snippet": snippet, "url": link, "media": media},
                         lambda x: (x["url"] or x["snippet"], x["text"]))
                 else:
                     add(p["reactions"], {"date": captured_at, "postDate": date, "firstSeen": captured_at, "kind": action,
-                                         "onPostBy": name, "snippet": snippet, "url": link},
+                                         "onPostBy": name, "snippet": snippet, "url": link, "media": media},
                         lambda x: (x["url"] or x["snippet"], x["kind"]))
             continue
 
@@ -136,7 +140,7 @@ def main(capture_path, data_path="data.json"):
             p = person(name, url, "following", headline, au.get("avatar", "")); stats["following_posts"] += 1  # no Follow button: you follow them
         else:
             stats["outside"] += 1; continue
-        add(p["posts"], {"date": date or captured_at, "firstSeen": captured_at, "text": text, "url": link},
+        add(p["posts"], {"date": date or captured_at, "firstSeen": captured_at, "text": text, "url": link, "media": media},
             lambda x: x["url"] or x["text"][:80])
 
     for p in people.values():

@@ -19,4 +19,4 @@ shutil.move(str(src), dest)
 print(f"captured: {dest.relative_to(ROOT)}", flush=True)
 subprocess.run([sys.executable, "-I", str(ROOT / "scripts" / "build_data.py"), str(dest), str(ROOT / "data.json")], check=True)
 
-subprocess.run([sys.executable, "-I", str(ROOT / "scripts" / "fetch_avatars.py")], check=True)
+subprocess.run([sys.executable, "-I", str(ROOT / "scripts" / "fetch_images.py")], check=True)

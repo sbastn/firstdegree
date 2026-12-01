@@ -74,6 +74,21 @@
     return "";
   }
 
+  // The post's own images: anything large in the item. Photos, article covers and
+  // video thumbnails render ~550px wide; profile photos and logos are 24-48px.
+  // Images load lazily, so this runs again after the item's text stops changing.
+  function mediaFor(li) {
+    const out = [];
+    for (const img of li.querySelectorAll("img")) {
+      const src = img.currentSrc || img.src || "";
+      if (!/^https:\/\/[^/]*licdn\.com\//.test(src) || /profile-displayphoto|company-logo/.test(src)) continue;
+      if (img.getBoundingClientRect().width < 200) continue;
+      const kind = img.closest("[data-vjs-player], .video-js") || /\/playlist\/|thumbnail/.test(src) || li.querySelector("video") ? "video" : "image";
+      if (!out.some(m => m.src === src)) out.push({ src, kind, alt: img.alt && img.alt !== "View image" ? img.alt : "" });
+    }
+    return out;
+  }
+
   // "A and B like this", "A, B and C like this", "A and 3 others like this" name several
   // people. Credentials after a comma ("Sayan, PhD") stay with their name.
   function splitNames(s) {
@@ -155,19 +170,28 @@
     const dom = [...li.querySelectorAll('a[href*="/feed/update/urn:li:"]')].map(a => a.href.match(/urn:li:\w+:\d+/)?.[0]).filter(Boolean);
     rec.trusted = dom.length > 0; // a link in the item itself beats guessing from page data
     rec.urns = dom.length ? [dom[0]] : fiberUrns(li);
+    rec.media = mediaFor(li);
     return rec;
   }
 
   function scan() {
     for (const li of document.querySelectorAll('main [role="listitem"]')) {
-      if (li.__fdDone && li.__fdLen === li.innerText.length) continue;
+      if (li.__fdDone && li.__fdLen === li.innerText.length) {
+        // Text unchanged, but images may have loaded since: add any new ones.
+        const it = items.get(li.__fdKey);
+        if (it) for (const m of mediaFor(li)) if (!it.media.some(x => x.src === m.src)) it.media.push(m);
+        continue;
+      }
       let rec; try { rec = parse(li); } catch (e) { continue; }
       if (!rec) continue;
       li.__fdDone = true; li.__fdLen = li.innerText.length;
       const key = (rec.actor?.name || "") + "|" + rec.action + "|" + rec.author.name + "|" + rec.text.slice(0, 80);
       rec.capturedAt = new Date().toISOString();
       for (const u of rec.urns) { if (!urnOwners.has(u)) urnOwners.set(u, new Set()); urnOwners.get(u).add(key); }
-      items.set(key, { ...(items.get(key) || {}), ...rec, key });
+      const prev = items.get(key);
+      if (prev?.media) for (const m of prev.media) if (!rec.media.some(x => x.src === m.src)) rec.media.push(m);
+      items.set(key, { ...(prev || {}), ...rec, key });
+      li.__fdKey = key;
     }
   }
 
