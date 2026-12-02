@@ -270,6 +270,12 @@ main.v-stats { overflow-y: auto; }
     for (const w of state.words) for (let i = f.indexOf(w); i >= 0; i = f.indexOf(w, i + 1)) spans.push([i, i + w.length]);
     if (!spans.length) return esc(text);
     spans.sort((a, b) => a[0] - b[0]);
+    // Matches separated only by spaces become one mark: the clamped text box drops
+    // a space that sits alone between two marks, so "design system" read "designsystem".
+    for (let i = spans.length - 1; i > 0; i--) {
+      const [prev, cur] = [spans[i - 1], spans[i]];
+      if (cur[0] >= prev[1] && !text.slice(prev[1], cur[0]).trim()) { prev[1] = Math.max(prev[1], cur[1]); spans.splice(i, 1); }
+    }
     let out = "", at = 0;
     for (const [a, b] of spans) {
       if (b <= at) continue;

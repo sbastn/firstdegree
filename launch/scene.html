@@ -1,0 +1,445 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>1st degree: launch video</title>
+<style>
+  * { box-sizing: border-box; }
+  html, body { margin: 0; background: #f3f1ec; }
+  body { font-family: "Helvetica Neue", Helvetica, Arial, sans-serif; color: #141414; -webkit-font-smoothing: antialiased; }
+  #stage { position: relative; width: 1080px; height: 1350px; overflow: hidden; background: #f3f1ec; }
+
+  /* words that slide up out of a mask */
+  .w { display: inline-block; overflow: hidden; vertical-align: top; padding-bottom: .12em; margin-bottom: -.12em; }
+  .w > span { display: inline-block; will-change: transform; }
+
+  /* captions sit on a band that everything else slides under */
+  #band { position: absolute; left: 0; right: 0; top: 0; height: 190px; background: #f3f1ec; z-index: 5; }
+  #band::after { content: ""; position: absolute; left: 0; right: 0; top: 100%; height: 28px; background: linear-gradient(#f3f1ec, rgba(243,241,236,0)); }
+  /* captions */
+  .cap { position: absolute; left: 64px; right: 40px; top: 0; height: 190px; display: flex; align-items: center; gap: 26px; z-index: 6; }
+  .cap .n { flex: none; width: 62px; height: 62px; border-radius: 50%; background: #141414; color: #f3f1ec; display: grid; place-items: center; font-size: 31px; font-weight: 700; }
+  .cap .t { font-size: 56px; font-weight: 700; letter-spacing: -0.03em; line-height: 1.05; white-space: nowrap; }
+
+  /* title and end cards */
+  .card { position: absolute; inset: 0; display: flex; flex-direction: column; justify-content: center; padding: 0 92px; z-index: 6; }
+  .card h1 { margin: 0; font-size: 164px; line-height: .95; letter-spacing: -0.05em; font-weight: 700; }
+  .card p { margin: 44px 0 0; font-size: 58px; line-height: 1.12; letter-spacing: -0.025em; color: #6b6964; }
+  .card mark { background: #ffec5c; color: #141414; padding: 0 .06em; }
+  .repo { margin-top: 84px; display: flex; flex-direction: column; gap: 18px; align-items: flex-start; }
+  .repo small { font-size: 28px; color: #8a8780; letter-spacing: .01em; }
+  .repo b { font-size: 38px; font-weight: 600; letter-spacing: -0.01em; background: #141414; color: #f3f1ec; border-radius: 999px; padding: 22px 36px; }
+
+  /* browser windows, filmed through a camera: a wrapper pans, the window itself zooms */
+  .cam { position: absolute; left: 0; top: 0; }
+  .win { position: relative; border-radius: 22px; overflow: hidden; background: #fff;
+    box-shadow: 0 0 0 1.5px rgba(20,20,20,.08), 0 60px 120px -50px rgba(40,30,10,.45), 0 24px 48px -24px rgba(40,30,10,.18); }
+  .bar { position: absolute; left: 0; right: 0; top: 0; background: #fafaf8; border-bottom: 2px solid #e8e6e1; display: flex; align-items: center; z-index: 2; }
+  .bar i { border-radius: 50%; background: #d6d4cf; flex: none; }
+  .url { flex: 1; border-radius: 999px; background: #eeece7; display: flex; align-items: center; color: #6b6964; white-space: nowrap; overflow: hidden; }
+
+  #fwin { width: 960px; height: 1110px; background: #edecea; }
+  #fwin .bar { height: 78px; gap: 12px; padding: 0 28px; }
+  #fwin .bar i { width: 18px; height: 18px; }
+  #fwin .url { margin-left: 22px; height: 46px; padding: 0 24px; font-size: 24px; }
+  #feed { position: absolute; left: 28px; right: 28px; top: 106px; display: flex; flex-direction: column; gap: 20px; }
+  .post { background: #fff; border-radius: 14px; padding: 30px 32px 34px; }
+  .post .pre { font-size: 24px; color: #6e6e6e; padding-bottom: 22px; margin-bottom: 24px; border-bottom: 2px solid #eee; }
+  .post .who { display: flex; gap: 22px; align-items: flex-start; }
+  .post .av { flex: none; width: 76px; height: 76px; border-radius: 50%; display: grid; place-items: center; color: #fff; font-weight: 700; font-size: 27px; }
+  .post .av.org { border-radius: 12px; }
+  .post .meta { flex: 1; min-width: 0; }
+  .post .nm { font-size: 30px; font-weight: 700; letter-spacing: -0.01em; }
+  .post .deg { font-weight: 400; color: #8c8c8c; }
+  .post .hl, .post .tm { font-size: 23px; color: #7a7a7a; margin-top: 4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .post .cta { flex: none; font-size: 24px; font-weight: 700; color: #444; border: 2px solid #444; border-radius: 999px; padding: 8px 22px; }
+  .post .tx { margin: 24px 0 0; font-size: 30px; line-height: 1.35; }
+  .post img { display: block; width: 100%; margin-top: 24px; border-radius: 6px; }
+  #done { position: absolute; left: 50%; bottom: 40px; transform: translateX(-50%); z-index: 3; border: 0; border-radius: 999px; padding: 26px 40px;
+    font: 600 28px/1.2 -apple-system, "Helvetica Neue", sans-serif; color: #fff; background: #1f5a4f; white-space: nowrap;
+    box-shadow: 0 20px 50px -18px rgba(0,0,0,.55), 0 3px 10px rgba(0,0,0,.18); font-variant-numeric: tabular-nums; }
+
+  #pwin { width: 960px; height: 1110px; background: #edecea; }
+  #pwin .bar { height: 78px; gap: 12px; padding: 0 28px; }
+  #pwin .bar i { width: 18px; height: 18px; }
+  #pwin .url { margin-left: 22px; height: 46px; padding: 0 24px; font-size: 24px; }
+  #pwin .post { position: absolute; left: 28px; right: 28px; top: 106px; }
+  .post .social { margin-top: 26px; font-size: 23px; color: #7a7a7a; }
+  .post .acts { display: flex; justify-content: space-around; margin-top: 18px; padding-top: 20px; border-top: 2px solid #eee; font-size: 25px; font-weight: 700; color: #5a5a5a; }
+
+  #vwin { width: 1200px; height: 1388px; }
+  #vwin .bar { height: 98px; gap: 15px; padding: 0 35px; }
+  #vwin .bar i { width: 22px; height: 22px; }
+  #vwin .url { margin-left: 28px; height: 58px; padding: 0 30px; font-size: 30px; }
+  #vwin .content { position: absolute; left: 0; right: 0; top: 98px; bottom: 0; overflow: hidden; }
+  #vwin iframe { position: absolute; left: 0; top: 0; width: 1200px; height: 1290px; border: 0; background: #fff; }
+
+  /* squares */
+  #squares { position: absolute; inset: 0; z-index: 4; pointer-events: none; }
+  .sq { position: absolute; left: 0; top: 0; border-radius: 6px; background: #1f5a4f; will-change: transform; }
+  #key { position: absolute; left: 140px; top: 1010px; display: flex; flex-direction: column; gap: 22px; z-index: 4; }
+  #key div { display: flex; align-items: baseline; gap: 22px; font-size: 40px; letter-spacing: -0.015em; }
+  #key b { font-size: 66px; letter-spacing: -0.035em; min-width: 2.1ch; font-variant-numeric: tabular-nums; }
+  #key i { width: 34px; height: 34px; border-radius: 6px; align-self: center; flex: none; }
+
+  /* cursor */
+  #cursor { position: absolute; left: 0; top: 0; width: 46px; height: 60px; z-index: 10; transform-origin: 6px 4px; filter: drop-shadow(0 4px 8px rgba(0,0,0,.3)); }
+  #ripple { position: absolute; left: 0; top: 0; width: 120px; height: 120px; margin: -60px 0 0 -60px; border-radius: 50%; border: 4px solid #141414; z-index: 9; }
+</style>
+</head>
+<body>
+<div id="stage">
+  <div id="title" class="card">
+    <h1><span class="w"><span>1st</span></span> <span class="w"><span>degree</span></span></h1>
+    <p><span class="w"><span>Your LinkedIn feed,</span></span><br><span class="w"><span><mark>only your people.</mark></span></span></p>
+  </div>
+
+  <div id="fcam" class="cam"><div id="fwin" class="win">
+    <div class="bar"><i></i><i></i><i></i><span class="url">linkedin.com/feed</span></div>
+    <div id="feed"></div>
+    <button id="done" type="button"></button>
+  </div></div>
+
+  <div id="vcam" class="cam"><div id="vwin" class="win">
+    <div class="bar"><i></i><i></i><i></i><span class="url" id="vurl"></span></div>
+    <div class="content">
+      <iframe id="vfTime" title="1st degree, Timeline"></iframe>
+      <iframe id="vfType" title="1st degree, By type"></iframe>
+    </div>
+  </div></div>
+
+  <div id="pcam" class="cam"><div id="pwin" class="win">
+    <div class="bar"><i></i><i></i><i></i><span class="url" id="purl"></span></div>
+    <article class="post" id="ppost"></article>
+  </div></div>
+
+  <div id="squares"></div>
+  <div id="key">
+    <div id="k-kept"><i style="background:#1f5a4f"></i><b></b><span>from your people, kept</span></div>
+    <div id="k-cut"><i style="background:#d9d6cf"></i><b></b><span>everything else, filtered out</span></div>
+  </div>
+
+  <div id="end" class="card">
+    <h1><span class="w"><span>1st</span></span> <span class="w"><span>degree</span></span></h1>
+    <p><span class="w"><span>A quiet view of your</span></span><br><span class="w"><span>LinkedIn feed.</span></span></p>
+    <div class="repo"><small>Open source</small><b>github.com/sbastn/firstdegree</b></div>
+  </div>
+
+  <div id="band"></div>
+  <div id="ripple"></div>
+  <svg id="cursor" viewBox="0 0 23 30" aria-hidden="true"><path d="M2 2v22l6-5.5 4 9 3.6-1.6-4-8.8H20z" fill="#141414" stroke="#fff" stroke-width="2" stroke-linejoin="round"/></svg>
+</div>
+
+<script type="module">
+import { feed, capture } from "./data.mjs";
+
+// ---------- timing ----------
+// Every beat, in seconds. The whole video is a function of t.
+const T = {
+  titleOut: 1.25,
+  feedIn: 1.7, flicks: [[2.15, 1.05, .27], [3.2, 1.05, .33], [4.25, 1.45, .40]],
+  zoomBtn: [5.95, 6.5], click: 6.85, feedOut: [7.0, 7.4],
+  burst: 7.0, wave: 7.95, sort: 8.65, drop: 9.45,
+  viewerIn: 9.75, morph: 10.15, reveal: [10.55, 11.05],
+  tlZoom: [11.25, 11.85], tlScroll: [11.95, 13.3], navClick: 13.38, swap: [13.45, 13.95],
+  overview: [13.95, 14.5], cols: [14.5, 15.0], pan: [15.0, 16.4], toSearch: [16.4, 16.95],
+  fieldClick: 17.25, typeFrom: 17.45, results: [18.75, 19.3], toPost: [19.9, 20.45],
+  hover: 21.2, postClick: 21.5, toLinkedIn: [21.62, 22.15],
+  out: [23.55, 23.9], end: 23.8, duration: 27,
+};
+const CAPTIONS = [
+  [2.0, 5.95, "1", "Scroll your feed as usual"],
+  [5.95, 7.9, "2", "One click saves what you saw"],
+  [7.9, 9.95, "3", "Only your people stay"],
+  [9.95, 16.45, "4", "Read them in one place"],
+  [16.45, 20.95, "5", "Search all of it"],
+  [20.95, 23.55, "6", "Open any post on LinkedIn"],
+];
+const Q = "design system";
+const KEYS = [.09, .07, .1, .08, .06, .11, .17, .08, .07, .09, .07, .08, .06]; // a person typing, not a metronome
+
+// ---------- helpers ----------
+const $ = s => document.querySelector(s);
+const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
+const seg = (t, a, b) => clamp((t - a) / (b - a));
+const lerp = (a, b, e) => a + (b - a) * e;
+const io = x => x < .5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2;
+const snap = x => x < .5 ? 8 * x ** 4 : 1 - Math.pow(-2 * x + 2, 4) / 2;  // camera: quick, then settles
+const outExpo = x => x >= 1 ? 1 : 1 - Math.pow(2, -10 * x);
+const outQuart = x => 1 - Math.pow(1 - x, 4);
+const inCubic = x => x * x * x;
+const outBack = x => 1 + 2.2 * Math.pow(x - 1, 3) + 1.2 * Math.pow(x - 1, 2);
+const mix = (c1, c2, e) => `rgb(${c1.map((c, i) => Math.round(lerp(c, c2[i], e))).join(",")})`;
+let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+
+// Camera keys: [t, focus x, focus y (window px), screen x, screen y, zoom, easing].
+// The focus point sits at the screen point; zoom eases in log space so it feels even.
+function camera(keys, t) {
+  let a = keys[0], b = keys[0];
+  if (t >= keys.at(-1)[0]) a = b = keys.at(-1);
+  else for (let i = 0; i < keys.length - 1; i++) if (t >= keys[i][0] && t <= keys[i + 1][0]) { a = keys[i]; b = keys[i + 1]; break; }
+  const e = a === b ? 0 : (b[6] || snap)(seg(t, a[0], b[0]));
+  const z = Math.exp(lerp(Math.log(a[5]), Math.log(b[5]), e));
+  const tx = lerp(a[3], b[3], e) - lerp(a[1], b[1], e) * z, ty = lerp(a[4], b[4], e) - lerp(a[2], b[2], e) * z;
+  return { z, tx, ty, map: (x, y) => [tx + x * z, ty + y * z] };
+}
+
+// ---------- build ----------
+const PALETTE = ["#4f6d7a", "#a06b52", "#6b7f4f", "#7a5c8c", "#3f6f63", "#8c6d3f", "#5a6b8c", "#8c4f5a"];
+const initials = n => n.split(/\s+/).map(w => w[0]).slice(0, 2).join("").toUpperCase();
+const color = n => PALETTE[[...n].reduce((h, c) => h + c.charCodeAt(0), 0) % PALETTE.length];
+$("#feed").innerHTML = feed.map(f => `<article class="post">
+  ${f.label || f.action ? `<div class="pre">${f.label || f.action}</div>` : ""}
+  <div class="who"><span class="av${f.label ? " org" : ""}" style="background:${color(f.name)}">${initials(f.name)}</span>
+    <div class="meta"><div class="nm">${f.name}${f.degree ? ` <span class="deg">· ${f.degree}</span>` : ""}</div><div class="hl">${f.headline}</div>${f.time ? `<div class="tm">${f.time}</div>` : ""}</div>
+    ${f.cta ? `<span class="cta">${f.cta === "Follow" ? "+ Follow" : f.cta}</span>` : ""}</div>
+  <p class="tx">${f.text}</p>${f.art ? `<img src="media/${f.art}.svg" alt="">` : ""}</article>`).join("");
+
+// The post the video ends on, as LinkedIn would show it after the click.
+const rosa = feed.find(f => f.name === "Rosa Delgado");
+$("#ppost").innerHTML = `<div class="who"><span class="av" style="background:${color(rosa.name)}">${initials(rosa.name)}</span>
+  <div class="meta"><div class="nm">${rosa.name} <span class="deg">· ${rosa.degree}</span></div><div class="hl">${rosa.headline}</div><div class="tm">${rosa.time}</div></div>
+  <span class="cta">+ Follow</span></div>
+  <p class="tx">Our design system docs now open with the components people misuse most, not the ones we're proudest of.</p>
+  <img src="media/${rosa.art}.svg" alt="">
+  <div class="social">Inês Costa and 23 others · 4 comments</div>
+  <div class="acts"><span>Like</span><span>Comment</span><span>Repost</span><span>Send</span></div>`;
+
+const caps = CAPTIONS.map(([from, to, n, text]) => {
+  const el = document.createElement("div");
+  el.className = "cap";
+  el.innerHTML = `<span class="n">${n}</span><span class="t">${text.split(" ").map(w => `<span class="w"><span>${w}</span></span>`).join(" ")}</span>`;
+  $("#stage").appendChild(el);
+  return { el, from, to, n: el.querySelector(".n"), words: [...el.querySelectorAll(".w > span")] };
+});
+
+// squares: one per captured item
+const COLS = 12, SQ = 60, GAP = 10, GX = (1080 - (COLS * SQ + (COLS - 1) * GAP)) / 2, GY = 250;
+const slot = i => [GX + (i % COLS) * (SQ + GAP), GY + Math.floor(i / COLS) * (SQ + GAP)];
+const keptSet = new Set();
+while (keptSet.size < capture.kept) keptSet.add(Math.floor(rnd() * capture.total));
+let nk = 0, nc = capture.kept;
+const squares = Array.from({ length: capture.total }, (_, i) => {
+  const el = document.createElement("i"); el.className = "sq"; $("#squares").appendChild(el);
+  const kept = keptSet.has(i);
+  return { el, i, kept, d: rnd(), sorted: kept ? nk : nc, k: kept ? nk++ : nc++, wave: ((i % COLS) + Math.floor(i / COLS)) / (COLS + 8) };
+});
+$("#k-kept b").textContent = capture.kept;
+$("#k-cut b").textContent = capture.total - capture.kept;
+
+// the viewer, twice: Timeline and By type, so switching views can slide
+const vfTime = $("#vfTime"), vfType = $("#vfType");
+const loaded = f => new Promise(r => f.addEventListener("load", r, { once: true }));
+const loads = [loaded(vfTime), loaded(vfType)];
+vfTime.src = "index.html#timeline";
+vfType.src = "index.html#type";
+const VB = 98; // viewer window's bar height
+const V = {};
+
+async function ready() {
+  await Promise.all(loads);
+  for (const [f, sel] of [[vfTime, "main.v-timeline li"], [vfType, ".cols li"]]) {
+    const doc = f.contentDocument;
+    for (let i = 0; !doc.querySelector(sel); i++) { if (i > 100) throw new Error("The viewer never rendered."); await new Promise(r => setTimeout(r, 50)); }
+    // Inbox is on its way out of the product, so the video leaves it out.
+    // A class that looks exactly like the viewer's own hover, since nothing really hovers in a recording.
+    doc.head.insertAdjacentHTML("beforeend", `<style>#nav a[href^="#inbox"] { display: none; }
+      a.item.fd-hover { background: var(--hover); } a.item.fd-hover .go { opacity: 1; }</style>`);
+  }
+  const imgs = [...document.images, ...vfTime.contentDocument.images, ...vfType.contentDocument.images];
+  imgs.forEach(i => i.loading = "eager");
+  await Promise.all(imgs.map(i => i.decode().catch(() => {})));
+  // positions inside the windows, measured at zoom 1
+  const fw = $("#fwin").getBoundingClientRect(), b = $("#done").getBoundingClientRect();
+  V.btn = [b.left - fw.left + b.width / 2, b.top - fw.top + b.height / 2];
+  V.feedMax = $("#feed").scrollHeight - (1110 - 106) + 150;
+  const td = vfTime.contentDocument, yd = vfType.contentDocument;
+  V.time = td; V.type = yd; V.input = yd.getElementById("q");
+  const r = el => el.getBoundingClientRect();
+  const nt = r(td.querySelector('#nav a[href^="#type"]'));
+  V.navType = [nt.left + nt.width / 2, VB + nt.top + nt.height * .6];
+  const q = r(V.input);
+  V.field = [q.left + 70, VB + q.top + q.height / 2];
+  // The kept squares land on the Timeline's avatars, so each becomes a person.
+  const avs = [...td.querySelectorAll("main.v-timeline .avatar")].filter(a => r(a).top < 1290 - 80);
+  V.avatars = avs.map(a => { const x = r(a); return [x.left, VB + x.top, x.width]; });
+  V.avatarColor = td.defaultView.getComputedStyle(avs[0]).backgroundColor.match(/\d+/g).slice(0, 3).map(Number);
+}
+
+// ---------- cameras ----------
+const fKeys = () => [
+  [0, 0, 0, 60, 200, 1],
+  [T.zoomBtn[0], 0, 0, 60, 200, 1],
+  [T.zoomBtn[1], ...V.btn, 540, 1000, 1.32],
+];
+const vKeys = () => {
+  const post = V.post || [300, 700];
+  return [
+    [0, 0, 0, 60, 200, .8],
+    [T.tlZoom[0], 0, 0, 60, 200, .8],
+    [T.tlZoom[1], 745, 0, 540, 200, 1.3],
+    [T.swap[0], 745, 0, 540, 200, 1.3],
+    [T.overview[0], 0, 0, 60, 200, .8],
+    [T.overview[1], 0, 0, 60, 200, .8],
+    [T.cols[1], 0, VB, 0, 190, 1.6],
+    [T.pan[1], 1200 - 1080 / 1.6, VB, 0, 190, 1.6, io],
+    [T.toSearch[1], 0, VB, 0, 190, 1.85],
+    [T.results[0], 0, VB, 0, 190, 1.85],
+    [T.results[1], 0, VB, 0, 190, 1.12],
+    [T.toPost[0], 0, VB, 0, 190, 1.12],
+    [T.toPost[1], ...post, 540, 790, 1.7],
+  ];
+};
+
+// ---------- cursor ----------
+// Waypoints [t, () => [x, y]]: targets are read live, so the cursor lands on things even while the camera moves.
+function cursorTracks(fc, vc) {
+  const btn = () => fc.map(...V.btn), nav = () => vc.map(...V.navType), field = () => vc.map(...V.field);
+  return [
+    { show: [5.7, 7.3], clicks: [T.click], way: [[5.7, () => [990, 1320]], [6.6, btn], [7.0, btn], [7.3, () => { const [x, y] = btn(); return [x + 30, y + 70]; }]] },
+    { show: [12.55, 13.85], clicks: [T.navClick], way: [[12.55, () => [1000, 1100]], [13.25, nav], [13.85, nav]] },
+    { show: [16.45, 18.7], clicks: [T.fieldClick], way: [[16.45, () => [1010, 1000]], [17.12, field], [18.7, field]] },
+    { show: [20.75, 21.85], clicks: [T.postClick], way: [[20.75, () => [1010, 1250]], [T.hover + .05, () => vc.map(V.post[0] + 40, V.post[1] - 30)], [21.85, () => vc.map(V.post[0] + 40, V.post[1] - 30)]] },
+  ];
+}
+
+// ---------- render ----------
+async function render(t) {
+  // title: on screen from the first frame, so it doubles as the thumbnail
+  const tw = [...document.querySelectorAll("#title .w > span")];
+  tw.forEach((w, i) => w.style.transform = `translateY(${-115 * inCubic(seg(t, T.titleOut + i * .04, T.titleOut + i * .04 + .28))}%)`);
+  $("#title").style.visibility = t >= T.titleOut + (tw.length - 1) * .04 + .28 ? "hidden" : "visible";
+
+  // captions: words rise out of a mask, then leave upward
+  for (const c of caps) {
+    const on = t >= c.from - .01 && t <= c.to + .01;
+    c.el.style.visibility = on ? "visible" : "hidden";
+    if (!on) continue;
+    c.words.forEach((w, i) => {
+      const p = outExpo(seg(t, c.from + i * .045, c.from + i * .045 + .55)), q = inCubic(seg(t, c.to - .28 + i * .02, c.to));
+      w.style.transform = `translateY(${(1 - p) * 115 - q * 115}%)`;
+    });
+    const pop = outBack(seg(t, c.from, c.from + .4)), gone = seg(t, c.to - .25, c.to);
+    c.n.style.transform = `scale(${pop * (1 - gone)})`;
+  }
+
+  // feed window: slides in, scrolls in flicks, zooms on the button, falls away after the click
+  const fc = camera(fKeys(), t);
+  const fin = outExpo(seg(t, T.feedIn, T.feedIn + .6)), fout = seg(t, ...T.feedOut);
+  $("#fcam").style.transform = `translate(${fc.tx}px, ${fc.ty + (1 - fin) * 1300 + inCubic(fout) * 160}px)`;
+  $("#fcam").style.opacity = fout >= 1 || t < T.feedIn ? 0 : 1 - fout;
+  $("#fwin").style.zoom = fc.z;
+  const scrolled = T.flicks.reduce((s, [a, d, part]) => s + part * outQuart(seg(t, a, a + d)), 0);
+  $("#feed").style.transform = `translateY(${-scrolled * V.feedMax}px)`;
+  const cp = scrolled ** 1.05, saved = t >= T.click + .05;
+  const done = $("#done");
+  done.textContent = saved ? `Saved ${capture.total} items` : `Done doomscrolling · ${Math.max(4, Math.round(capture.total * cp))} items, ${Math.max(1, Math.round(capture.kept * cp))} from your people`;
+  done.style.background = saved ? "#2b2b2b" : "#1f5a4f";
+  done.style.transform = `translateX(-50%) scale(${1 - .06 * Math.sin(Math.PI * seg(t, T.click - .1, T.click + .12))})`;
+
+  // viewer: typing first, so the post the camera ends on can be measured
+  const kt = KEYS.reduce((a, k) => [...a, (a.at(-1) ?? T.typeFrom) + k], []);
+  const typed = Q.slice(0, kt.filter(k => k <= t).length);
+  if (t >= T.fieldClick && V.type.activeElement !== V.input) V.input.focus();
+  if (V.input.value !== typed) { V.input.value = typed; V.input.dispatchEvent(new Event("input")); }
+  if (!V.post && typed === Q) {
+    const li = [...V.type.querySelectorAll(".col:first-child li")].find(li => li.textContent.includes("Rosa Delgado"));
+    if (li) { const r = li.getBoundingClientRect(); V.post = [r.left + r.width / 2, VB + r.top + r.height / 2]; V.postLink = li.querySelector("a.item"); V.postUrl = V.postLink?.href; }
+  }
+  const vc = camera(vKeys(), t);
+  const vin = outExpo(seg(t, T.viewerIn, T.viewerIn + .6)), push = snap(seg(t, ...T.toLinkedIn));
+  $("#vcam").style.transform = `translate(${vc.tx - push * 1300}px, ${vc.ty + (1 - vin) * 1400}px)`;
+  $("#vcam").style.opacity = t < T.viewerIn || push >= 1 ? 0 : 1;
+  if (V.postLink) V.postLink.classList.toggle("fd-hover", t >= T.hover);
+  // the post, opened on LinkedIn: pushes in like a new tab, settles with a slow push-in, then leaves for the end card
+  const pout = seg(t, ...T.out), pc = camera([[0, 0, 0, 60, 200, 1], [T.toLinkedIn[1], 0, 0, 60, 200, 1], [T.out[0], 480, 0, 540, 200, 1.06, io]], t);
+  $("#pcam").style.transform = `translate(${pc.tx + (1 - push) * 1300}px, ${pc.ty - inCubic(pout) * 120}px)`;
+  $("#pcam").style.opacity = push <= 0 ? 0 : 1 - pout;
+  $("#pwin").style.zoom = pc.z;
+  $("#purl").textContent = (V.postUrl || "").replace("https://www.", "");
+  $("#vwin").style.zoom = vc.z;
+  // Timeline: revealed under the squares, drifts down a little, then slides away for By type
+  const swap = snap(seg(t, ...T.swap));
+  vfTime.style.opacity = seg(t, ...T.reveal);
+  vfTime.style.transform = `translateX(${-swap * 1200}px)`;
+  vfType.style.transform = `translateX(${(1 - swap) * 1200}px)`;
+  V.time.querySelector("main").scrollTop = 240 * io(seg(t, ...T.tlScroll));
+  const hash = (t < T.swap[0] + .15 ? vfTime : vfType).contentWindow.location.hash;
+  $("#vurl").textContent = "localhost:4600/" + hash;
+
+  // squares: burst from the button, the rest fade to grey in a wave, sort, drop away;
+  // the kept ones fly into the Timeline and become its first items
+  const sqOn = t >= T.burst && t < T.reveal[1] + .4;
+  $("#squares").style.visibility = sqOn ? "visible" : "hidden";
+  if (sqOn) {
+    const [ox, oy] = camera(fKeys(), T.click).map(...V.btn);
+    for (const s of squares) {
+      const b = outExpo(seg(t, T.burst + s.d * .35, T.burst + .75 + s.d * .35));
+      const [gx, gy] = slot(s.i), [sx, sy] = slot(s.sorted);
+      const so = snap(seg(t, T.sort + s.d * .25, T.sort + .6 + s.d * .25));
+      let x = lerp(lerp(ox - SQ / 2, gx, b), sx, so), y = lerp(lerp(oy - SQ / 2, gy, b), sy, so), w = SQ * lerp(.25, 1, b), h = w;
+      let bg = "#1f5a4f", op = b > 0 ? 1 : 0, rad = 6;
+      if (!s.kept) {
+        bg = mix([31, 90, 79], [217, 214, 207], seg(t, T.wave + s.wave * .45, T.wave + .2 + s.wave * .45));
+        const drop = inCubic(seg(t, T.drop + s.d * .3, T.drop + .4 + s.d * .3));
+        y += drop * 160; op *= 1 - drop;
+      } else {
+        const n = V.avatars.length, j = s.k % n, extra = s.k >= n;
+        const [ax, ay, as] = V.avatars[j];
+        const d = j * .035 + (extra ? .06 + s.d * .1 : 0);
+        const m = snap(seg(t, T.morph + d, T.morph + .6 + d));
+        if (m > 0) {
+          const [tx, ty] = vc.map(ax, ay), size = as * vc.z;
+          x = lerp(x, tx, m); y = lerp(y, ty, m); w = h = lerp(w, size, m);
+          bg = mix([31, 90, 79], V.avatarColor, m); rad = lerp(6, size / 2, m);
+          // the extra squares merge into an avatar on the way; the rest hand over to the real one
+          op *= extra ? 1 - seg(m, .35, .8) : 1 - seg(t, T.reveal[1] - .15, T.reveal[1] + .1);
+        }
+      }
+      Object.assign(s.el.style, { transform: `translate(${x}px, ${y}px)`, width: `${w}px`, height: `${h}px`, background: bg, opacity: op, borderRadius: `${rad}px` });
+    }
+  }
+  const keyIn = k => outExpo(seg(t, T.wave + .15 + k * .12, T.wave + .65 + k * .12));
+  const keyOut = seg(t, T.drop, T.drop + .3);
+  $("#k-kept").style.cssText = `opacity:${keyIn(0) * (1 - keyOut)};transform:translateY(${(1 - keyIn(0)) * 30}px)`;
+  $("#k-cut").style.cssText = `opacity:${keyIn(1) * (1 - keyOut)};transform:translateY(${(1 - keyIn(1)) * 30}px)`;
+
+  // end card
+  const e = t - T.end;
+  $("#end").style.visibility = e > 0 ? "visible" : "hidden";
+  [...document.querySelectorAll("#end .w > span")].forEach((w, i) => w.style.transform = `translateY(${(1 - outExpo(seg(e, i * .07, i * .07 + .7))) * 115}%)`);
+  const rp = outExpo(seg(e, .45, 1.1));
+  $("#end .repo").style.cssText = `opacity:${rp};transform:translateY(${(1 - rp) * 40}px)`;
+
+  // cursor and click ripple
+  const cel = $("#cursor"), rip = $("#ripple");
+  cel.style.opacity = 0; rip.style.opacity = 0;
+  for (const c of cursorTracks(fc, vc)) {
+    if (t < c.show[0] || t > c.show[1]) continue;
+    let a = c.way[0], b = c.way[0];
+    for (let i = 0; i < c.way.length - 1; i++) if (t >= c.way[i][0] && t <= c.way[i + 1][0]) { a = c.way[i]; b = c.way[i + 1]; }
+    const [ax, ay] = a[1](), [bx, by] = b[1](), m = a === b ? 0 : snap(seg(t, a[0], b[0]));
+    const x = lerp(ax, bx, m), y = lerp(ay, by, m);
+    const press = c.clicks.reduce((p, k) => p * (1 - .18 * Math.sin(Math.PI * seg(t, k - .08, k + .12))), 1);
+    cel.style.opacity = seg(t, c.show[0], c.show[0] + .2) * (1 - seg(t, c.show[1] - .25, c.show[1]));
+    cel.style.transform = `translate(${x - 6}px, ${y - 4}px) scale(${press})`;
+    const k = [...c.clicks].reverse().find(k => k <= t), r = k === undefined ? 0 : seg(t, k, k + .5);
+    rip.style.opacity = r > 0 && r < 1 ? .45 * (1 - r) : 0;
+    rip.style.transform = `translate(${x}px, ${y}px) scale(${.2 + .8 * outQuart(r)})`;
+  }
+
+  // let every document paint before the frame is captured
+  const frame = w => new Promise(r => w.requestAnimationFrame(() => w.requestAnimationFrame(r)));
+  await Promise.all([frame(window), frame(vfTime.contentWindow), frame(vfType.contentWindow)]);
+}
+
+window.scene = {
+  duration: T.duration,
+  loop: { from: CAPTIONS[4][0], to: CAPTIONS[4][1] },  // the README GIF: the search
+  still: 19.6,                                   // the README still: search results
+  ready: ready().then(() => render(0)),
+  render,
+};
+</script>
+</body>
+</html>

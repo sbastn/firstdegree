@@ -2,7 +2,9 @@
 
 A quiet view of your LinkedIn feed: only posts, comments and reactions from your 1st-degree connections and the people you follow. Promoted and suggested posts, and anything from outside your network, are left out.
 
-You scroll your own feed. A watcher script records each item as it appears on screen, and the viewer shows what it kept. Nothing visits profiles on your behalf.
+![Searching the viewer for "design system": the posts and comments that mention it stay, with the words highlighted](docs/demo.gif)
+
+It's a personal tool that reads only what your own browser shows you while you scroll. A watcher script records each feed item as it appears on screen, and the viewer shows what it kept. Nothing visits profiles or browses on your behalf, and your data never leaves your machine.
 
 ## Setup
 
@@ -50,6 +52,16 @@ Then open http://localhost:4600. Without a `data.json`, the viewer shows `sample
 ## Your data stays local
 
 `config.json`, `captures/`, `data.json`, `avatars/` and `media/` hold your real data and are gitignored. Keep them out of commits.
+
+## The demo video
+
+`launch/` films the real viewer on made-up people: a fake feed, the capture, the sorting, the viewer and a search. To record it again:
+
+```bash
+node launch/record.mjs
+```
+
+It needs Node 22 or later, ffmpeg and Google Chrome, and nothing else to install. It writes the MP4 to `launch/out/` and refreshes `docs/demo.gif` and `docs/demo.png`. Run `node launch/record.mjs --stills 5,18` to save single frames instead.
 
 ## Why it works this way
 
