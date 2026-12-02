@@ -142,6 +142,20 @@ const EXT = !!globalThis.chrome?.runtime?.id;
   addEventListener("hashchange", moveOn);
   document.addEventListener("click", e => { if (e.target.closest("a.item")) moveOn(); });
 
+  // Hovering a bar segment or its key entry picks out the pair and dims the rest.
+  document.addEventListener("pointerover", e => {
+    const el = e.target.closest(".share [data-pick]"), box = e.target.closest(".share");
+    if (!box) return;
+    if (!el && e.target.closest(".share-bar, .share .key")) return; // the gaps between entries keep the pick
+    const picked = new Set(el ? el.dataset.pick.split(" ") : []);
+    box.querySelectorAll(".share-bar i, .key li").forEach(x => x.classList.toggle("on", picked.has(x.dataset.pick)));
+    box.classList.toggle("picking", picked.size > 0);
+  });
+  document.addEventListener("pointerout", e => {
+    const box = e.target.closest(".share");
+    if (box && !box.contains(e.relatedTarget)) box.classList.remove("picking");
+  });
+
   // ---------- backup (extension only) ----------
   // The network lives in the browser profile, so removing the extension deletes it.
   const backupHTML = (hasData = true) => `<section class="backup" aria-labelledby="h-backup"><h2 id="h-backup">Backup</h2>
@@ -212,6 +226,18 @@ const EXT = !!globalThis.chrome?.runtime?.id;
 
   const viewTimeline = () => visible().length ? `<ul>${visible().map(it => itemHTML(it)).join("")}</ul>` : noMatch("posts, comments or reactions");
 
+  // Whole percentages that add up to 100. Largest remainders take the last points,
+  // and a category that's there gets at least 1%, so it never reads as zero.
+  function percents(counts) {
+    const total = counts.reduce((a, b) => a + b, 0);
+    const exact = counts.map(n => n / total * 100);
+    const out = exact.map((x, i) => counts[i] ? Math.max(1, Math.floor(x)) : 0);
+    const order = exact.map((x, i) => i).filter(i => counts[i]).sort((a, b) => (exact[b] - out[b]) - (exact[a] - out[a]));
+    for (let left = 100 - out.reduce((a, b) => a + b, 0), j = 0; left > 0; left--, j++) out[order[j % order.length]]++;
+    while (out.reduce((a, b) => a + b, 0) > 100) out[out.indexOf(Math.max(...out))]--;
+    return out;
+  }
+
   function viewStats() {
     const d = state.data, runs = d.runs || [];
     const sum = k => runs.reduce((n, r) => n + (r[k] || 0), 0);
@@ -221,17 +247,17 @@ const EXT = !!globalThis.chrome?.runtime?.id;
       ["Your network", sum("connection_posts") + sum("following_posts") + sum("network_activity"), "var(--ink)"],
       ["Promoted", sum("promoted"), "var(--cut-1)"],
       ["Outside your network", sum("outside"), "var(--cut-2)"],
-      ["Suggested", sum("suggested"), "var(--cut-3)"],
-      ["Company pages", sum("pages"), "var(--cut-3)"],
-      ["LinkedIn prompts", sum("prompts"), "var(--cut-3)"],
+      // Suggested posts, company pages and LinkedIn's own prompts share a shade: one entry.
+      ["Other", sum("suggested") + sum("pages") + sum("prompts"), "var(--cut-3)"],
     ].filter(([, n], i) => n || i === 0);
-    const pct = n => total ? Math.round(n / total * 100) : 0;
+    const otherKinds = [["suggested", "suggested"], ["pages", "company pages"], ["prompts", "LinkedIn prompts"]]
+      .filter(([k]) => sum(k)).map(([, l]) => l).join(", ");
     const when = s => new Date(s).toLocaleString(undefined, { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" });
 
     const c = { post: 0, comment: 0, reaction: 0 }; for (const it of state.items) c[it.type]++;
     const ppl = d.people || [], conn = ppl.filter(p => p.relation === "connection").length;
-    const kept = `<section aria-labelledby="h-kept"><h2 id="h-kept">Your network</h2><ul class="kept">
-      <li><b>${ppl.length}</b><span>people: ${conn} connections, ${ppl.length - conn} you follow</span></li>
+    const kept = `<section aria-labelledby="h-kept"><h2 id="h-kept">Seen from your network</h2><ul class="kept">
+      <li><b>${ppl.length}</b><span>people who showed up: ${conn} connections, ${ppl.length - conn} you follow</span></li>
       <li><b>${c.post}</b><span>posts</span></li>
       <li><b>${c.comment}</b><span>comments</span></li>
       <li><b>${c.reaction}</b><span>reactions</span></li>
@@ -239,9 +265,14 @@ const EXT = !!globalThis.chrome?.runtime?.id;
 
     if (!total) return `<div class="stats"><p class="lede">${d.synthetic ? "This is sample data, so there are no captures to count yet." : "No captures yet."}<span>Each capture records what the feed showed and what was filtered out.</span></p>${kept}${EXT ? backupHTML() : ""}</div>`;
 
-    const waffle = `<section aria-labelledby="h-feed"><h2 id="h-feed">Every item captured</h2>
-      <div class="waffle" role="img" aria-label="${cats.map(([l, n]) => `${n} ${l}`).join(", ")}">${cats.map(([, n, col]) => `<i style="--c:${col}"></i>`.repeat(n)).join("")}</div>
-      <ul class="key">${cats.map(([l, n, col], i) => `<li style="--c:${col}"><b>${n}</b>${esc(l)}<br><span>${pct(n)}%${i ? " · filtered out" : " · kept"}</span></li>`).join("")}</ul></section>`;
+    // The bar and the key use the same percentages, so a segment always matches its number.
+    const shares = percents(cats.map(([, n]) => n));
+    const share = `<section class="share" aria-labelledby="h-feed"><h2 id="h-feed">Every item captured</h2>
+      <div class="share-bar" role="img" aria-label="${cats.map(([l, n], i) => `${l}: ${shares[i]}%, ${n} items`).join("; ")}">${cats.map(([, , col], i) => `<i data-pick="${i}" style="--c:${col};flex-grow:${shares[i]}"></i>`).join("")}</div>
+      <p class="share-note">${total.toLocaleString()} feed items, across ${runs.length} ${runs.length === 1 ? "capture" : "captures"}.</p>
+      <div class="key">${[[0], cats.slice(1).map((_, i) => i + 1)].map((ix, g) => ix.length ? `<div class="key-group" style="--span:${ix.length}">
+        <p class="key-head" data-pick="${ix.join(" ")}">${g ? `Filtered out · ${100 - shares[0]}%` : "Kept"}</p>
+        <ul>${ix.map(i => { const [l, n, col] = cats[i]; return `<li data-pick="${i}" style="--c:${col}"><b>${shares[i]}%</b>${esc(l)}<br><span>${n.toLocaleString()} ${n === 1 ? "item" : "items"}${l === "Other" ? ` · ${otherKinds}` : ""}</span></li>`; }).join("")}</ul></div>` : "").join("")}</div></section>`;
 
     const row = r => {
       const y = r.connection_posts + r.following_posts + r.network_activity, s = r.total ? Math.round(y / r.total * 100) : 0;
@@ -252,7 +283,7 @@ const EXT = !!globalThis.chrome?.runtime?.id;
       <thead><tr><th>Captured</th><th>Feed items</th><th>Your network</th><th>Promoted</th><th>Outside</th><th>Other</th><th>Kept</th></tr></thead>
       <tbody>${[...runs].reverse().map(row).join("")}</tbody></table></div></section>`;
 
-    return `<div class="stats"><div class="top">${kept}${waffle}</div>${table}${EXT ? backupHTML() : ""}</div>`;
+    return `<div class="stats"><div class="top">${kept}${share}</div>${table}${EXT ? backupHTML() : ""}</div>`;
   }
 
   function render() {
