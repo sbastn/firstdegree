@@ -1,5 +1,5 @@
 // The viewer. In the extension it reads the network from the extension's store
-// (local.js); served from a folder, it reads data.json, or sample.json without one.
+// (local.js); served from a folder, it reads data.json.
 const EXT = !!globalThis.chrome?.runtime?.id;
 {
   const VIEWS = [["type", "By type"], ["timeline", "Timeline"], ["stats", "Stats"]];
@@ -114,9 +114,7 @@ const EXT = !!globalThis.chrome?.runtime?.id;
       local = await import("./local.js");
       return local.start({ show: ingest, empty: showEmpty, status: setStatus });
     }
-    for (const f of ["data.json", "sample.json"]) {
-      try { const r = await fetch(f, { cache: "no-store" }); if (r.ok) return ingest(await r.json()); } catch {}
-    }
+    try { const r = await fetch("data.json", { cache: "no-store" }); if (r.ok) return ingest(await r.json()); } catch {}
     showEmpty();
   }
   function showEmpty() {

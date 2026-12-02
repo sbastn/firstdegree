@@ -11,4 +11,4 @@ The watcher runs in the page's own world, because it reads React's props for pos
 
 ## Consequences
 
-The network lives in one Chrome profile. Removing the extension or clearing its data deletes it, so Stats offers **Export backup** and **Import backup**. The extension is loaded unpacked, with Developer mode on. `index.html` still runs the same viewer from a folder, for `sample.json` and the demo.
+The network lives in one Chrome profile. Removing the extension or clearing its data deletes it, so Stats offers **Export backup** and **Import backup**. The extension is loaded unpacked, with Developer mode on. `index.html` still runs the same viewer from a folder, which `launch/record.mjs` uses to film it on made-up data.
