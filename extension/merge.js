@@ -77,10 +77,7 @@ export function merge(data, cap, me) {
   }
 
   // A link guessed from page data can leak across items. Any link attached to more
-  // than one distinct post is wrong for all of them, so drop it. Captures from before
-  // 2026-12-01's fix guessed links from page data; keep only links the watcher read
-  // from the item itself or from its reaction button.
-  for (const r of items) if (!(r.trusted || r.linkSource)) r.url = "";
+  // than one distinct post is wrong for all of them, so drop it.
   const owners = new Map();
   for (const r of items) {
     if (!r.url) continue;
