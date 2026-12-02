@@ -1,6 +1,7 @@
 // Records the launch video, frame by frame, from launch/scene.html.
 //
-//   node launch/record.mjs                 the MP4, plus the README loop and still
+//   node launch/record.mjs                 the MP4, plus the README screenshots
+//   node launch/record.mjs --screens       only the README screenshots (By type and Timeline)
 //   node launch/record.mjs --stills 3,12   only PNG frames at those seconds, to check a scene
 //
 // Needs Node 22+, ffmpeg and Google Chrome (or CHROME=/path/to/chrome). No packages.
@@ -20,6 +21,9 @@ const FPS = 30;
 const CHROME = process.env.CHROME || "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome";
 const stillsArg = process.argv.indexOf("--stills");
 const STILLS = stillsArg > 0 ? process.argv[stillsArg + 1].split(",").map(Number) : null;
+const SCREENS_ONLY = process.argv.includes("--screens");
+// The README screenshots: the viewer's two main views, on the same made-up people as the video.
+const SCREENS = [["type", "by-type"], ["timeline", "timeline"]];
 
 // 1. A folder with the real viewer, the scene and the made-up data, served over http.
 const site = mkdtempSync(join(tmpdir(), "fd-launch-"));
@@ -34,7 +38,8 @@ const server = createServer((req, res) => {
   res.writeHead(200, { "content-type": TYPES[extname(file)] || "application/octet-stream" }).end(readFileSync(file));
 });
 await new Promise(r => server.listen(0, "127.0.0.1", r));
-const url = `http://127.0.0.1:${server.address().port}/scene.html`;
+const origin = `http://127.0.0.1:${server.address().port}`;
+const url = `${origin}/scene.html`;
 
 // 2. Headless Chrome, driven over the DevTools protocol.
 const chrome = spawn(CHROME, ["--headless=new", "--remote-debugging-port=0", `--user-data-dir=${join(site, "profile")}`, "--hide-scrollbars",
@@ -68,17 +73,33 @@ async function finish(code = 0) {
   process.exit(code);
 }
 
+// The viewer itself (index.html reads the made-up data.json), at a laptop size and 2x for sharp text.
+async function screens() {
+  await cdp("Emulation.setDeviceMetricsOverride", { width: 1280, height: 820, deviceScaleFactor: 2, mobile: false });
+  for (const [view, name] of SCREENS) {
+    await cdp("Page.navigate", { url: `${origin}/index.html#${view}` });
+    for (let i = 0; !(await evaluate(`location.hash === "#${view}" && document.readyState === "complete" && !!document.querySelector("#main li") && [...document.images].every(i => i.complete)`).catch(() => false)); i++) {
+      if (i > 100) throw new Error(`The ${view} view never rendered.`);
+      await new Promise(r => setTimeout(r, 100));
+    }
+    const png = Buffer.from((await cdp("Page.captureScreenshot", { format: "png" })).data, "base64");
+    writeFileSync(join(ROOT, "docs", `${name}.png`), png);
+    console.log(`docs/${name}.png`);
+  }
+}
+
 try {
-  await cdp("Emulation.setDeviceMetricsOverride", { width: 1080, height: 1350, deviceScaleFactor: 1, mobile: false });
   await cdp("Emulation.setEmulatedMedia", { features: [{ name: "prefers-reduced-motion", value: "reduce" }, { name: "prefers-color-scheme", value: "light" }] });
   await cdp("Page.enable");
+  if (SCREENS_ONLY) { await screens(); await finish(); }
+  await cdp("Emulation.setDeviceMetricsOverride", { width: 1080, height: 1350, deviceScaleFactor: 1, mobile: false });
   await cdp("Page.navigate", { url });
   for (let i = 0; !(await evaluate("!!window.scene").catch(() => false)); i++) {
     if (i > 100) throw new Error("The scene never loaded.");
     await new Promise(r => setTimeout(r, 100));
   }
   await evaluate("window.scene.ready.then(() => true)");
-  const { duration, loop, still } = await evaluate("({ duration: scene.duration, loop: scene.loop, still: scene.still })");
+  const duration = await evaluate("scene.duration");
   const frame = async t => { await evaluate(`window.scene.render(${t})`); return Buffer.from((await cdp("Page.captureScreenshot", { format: "png" })).data, "base64"); };
   mkdirSync(OUT, { recursive: true });
 
@@ -96,7 +117,6 @@ try {
   const total = Math.round(duration * FPS);
   for (let i = 0; i < total; i++) {
     const t = i / FPS, png = await frame(t);
-    if (Math.abs(t - still) < .5 / FPS) writeFileSync(join(ROOT, "docs", "demo.png"), png);
     if (!ff.stdin.write(png)) await new Promise(r => ff.stdin.once("drain", r));
     if (i % FPS === 0) process.stdout.write(`\r${Math.round(t)}s of ${duration}s`);
   }
@@ -104,12 +124,7 @@ try {
   await new Promise((r, j) => ff.on("exit", c => c ? j(new Error("ffmpeg failed")) : r()));
   console.log(`\nlaunch/out/firstdegree-launch.mp4`);
 
-  // The README loop: the search scene, smaller and slower-framed, as a GIF GitHub can play inline.
-  const gif = join(ROOT, "docs", "demo.gif");
-  const filter = `fps=15,scale=540:-1:flags=lanczos,split[a][b];[a]palettegen=max_colors=96:stats_mode=diff[p];[b][p]paletteuse=dither=sierra2_4a:diff_mode=rectangle`;
-  await new Promise((r, j) => spawn("ffmpeg", ["-y", "-loglevel", "error", "-ss", String(loop.from), "-to", String(loop.to), "-i", mp4, "-filter_complex", filter, gif], { stdio: "inherit" })
-    .on("exit", c => c ? j(new Error("ffmpeg failed on the GIF")) : r()));
-  console.log("docs/demo.gif\ndocs/demo.png");
+  await screens();
   await finish();
 } catch (e) {
   console.error(e.message);

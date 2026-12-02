@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1040 585">
+  <rect width="1040" height="585" fill="#f4f1ea"/>
+  <text x="64" y="92" font-family="Helvetica Neue, Helvetica, Arial, sans-serif" font-size="34" font-weight="700" fill="#1d1d1b">Button styles in the product</text>
+  <text x="64" y="134" font-family="Helvetica Neue, Helvetica, Arial, sans-serif" font-size="24" fill="#7a766d">Q1 to Q4</text>
+  <g fill="#1d1d1b">
+    <rect x="96" y="190" width="150" height="310"/>
+    <rect x="316" y="282" width="150" height="218"/>
+    <rect x="536" y="404" width="150" height="96"/>
+    <rect x="756" y="490" width="150" height="10" fill="#e0562c"/>
+  </g>
+  <g font-family="Helvetica Neue, Helvetica, Arial, sans-serif" font-size="26" fill="#1d1d1b" text-anchor="middle">
+    <text x="171" y="174">144</text><text x="391" y="266">101</text><text x="611" y="388">43</text><text x="831" y="474" fill="#e0562c" font-weight="700">4</text>
+  </g>
+  <rect x="64" y="500" width="912" height="2" fill="#1d1d1b"/>
+</svg>

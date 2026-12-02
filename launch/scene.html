@@ -433,8 +433,6 @@ async function render(t) {
 
 window.scene = {
   duration: T.duration,
-  loop: { from: CAPTIONS[4][0], to: CAPTIONS[4][1] },  // the README GIF: the search
-  still: 19.6,                                   // the README still: search results
   ready: ready().then(() => render(0)),
   render,
 };

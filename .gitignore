@@ -3,7 +3,7 @@ favorites.json
 .DS_Store
 captures/
 avatars/
-media/
+/media/
 config.json
 .claude/settings.local.json
 launch/out/

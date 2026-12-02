@@ -2,7 +2,9 @@
 
 A quiet view of your LinkedIn feed: only posts, comments and reactions from your 1st-degree connections and the people you follow. Promoted and suggested posts, and anything from outside your network, are left out.
 
-![Searching the viewer for "design system": the posts and comments that mention it stay, with the words highlighted](docs/demo.gif)
+![The viewer's By type view: your people's posts, comments and reactions in three columns](docs/by-type.png)
+
+![The viewer's Timeline view: the same items in one list, newest first, with post images](docs/timeline.png)
 
 It's a personal tool that reads only what your own browser shows you while you scroll. A Chrome extension records each feed item as it appears on screen, and its viewer shows what it kept. Nothing visits profiles or browses on your behalf, and your data never leaves your browser.
 
@@ -63,7 +65,7 @@ Print one item's lines with `li.innerText.split('\n')` in the feed tab's console
 node launch/record.mjs
 ```
 
-It needs Node 22 or later, ffmpeg and Google Chrome, and nothing else to install. It writes the MP4 to `launch/out/` and refreshes `docs/demo.gif` and `docs/demo.png`. Run `node launch/record.mjs --stills 5,18` to save single frames instead.
+It needs Node 22 or later, ffmpeg and Google Chrome, and nothing else to install. It writes the MP4 to `launch/out/` and refreshes the README screenshots, `docs/by-type.png` and `docs/timeline.png`. Run `node launch/record.mjs --screens` to refresh only the screenshots, or `node launch/record.mjs --stills 5,18` to save single video frames.
 
 ## Why it works this way
 

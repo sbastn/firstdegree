@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1040 585">
+  <rect width="1040" height="585" fill="#2b2d31"/>
+  <g font-family="Helvetica Neue, Helvetica, Arial, sans-serif" font-size="22" fill="#1d1d1b">
+    <g transform="translate(80 70) rotate(-2)"><rect width="250" height="190" fill="#f7d96b"/><text x="22" y="48">Dialog</text><text x="22" y="82" fill="#5c5229">used as a page</text></g>
+    <g transform="translate(395 90) rotate(1.5)"><rect width="250" height="190" fill="#f2a97f"/><text x="22" y="48">Tabs</text><text x="22" y="82" fill="#5f3d29">as navigation</text></g>
+    <g transform="translate(710 66) rotate(-1)"><rect width="250" height="190" fill="#9fd3c7"/><text x="22" y="48">Toast</text><text x="22" y="82" fill="#2f5149">for errors</text></g>
+    <g transform="translate(120 320) rotate(1)"><rect width="250" height="190" fill="#c6b8f0"/><text x="22" y="48">Tooltip</text><text x="22" y="82" fill="#4a3f6e">hiding content</text></g>
+    <g transform="translate(440 336) rotate(-2.5)"><rect width="250" height="190" fill="#f7d96b"/><text x="22" y="48">Icon button</text><text x="22" y="82" fill="#5c5229">without a label</text></g>
+    <g transform="translate(750 318) rotate(2)"><rect width="250" height="190" fill="#f2a97f"/><text x="22" y="48">Badge</text><text x="22" y="82" fill="#5f3d29">as a button</text></g>
+  </g>
+</svg>
