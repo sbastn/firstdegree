@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>1st degree</title>
+<link rel="stylesheet" href="popup.css">
+</head>
+<body>
+<h1>1st degree</h1>
+
+<form id="who" hidden>
+  <label for="me">Your name, as LinkedIn shows it</label>
+  <p class="hint">So your own posts and reactions don’t count as your network’s. Separate several with commas.</p>
+  <input id="me" autocomplete="off" spellcheck="false" required>
+  <button type="submit">Save</button>
+</form>
+
+<div id="ready" hidden>
+  <button type="button" id="capture" class="primary">Capture</button>
+  <p class="hint">Opens your feed. Scroll as far as you like, then click <b>Done doomscrolling</b> at the bottom.</p>
+  <button type="button" id="view">Open 1st degree</button>
+  <p id="last" class="hint"></p>
+  <p class="hint">Capturing as <span id="name"></span>. <a href="#" id="change">Change</a></p>
+</div>
+
+<script type="module" src="popup.js"></script>
+</body>
+</html>

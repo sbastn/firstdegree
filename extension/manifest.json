@@ -1,0 +1,11 @@
+{
+  "manifest_version": 3,
+  "name": "1st degree",
+  "version": "0.1.0",
+  "description": "See what your own network posted, commented on and reacted to, from the LinkedIn feed you scroll yourself.",
+  "minimum_chrome_version": "111",
+  "action": { "default_title": "1st degree", "default_popup": "popup.html" },
+  "background": { "service_worker": "background.js", "type": "module" },
+  "permissions": ["scripting", "storage", "unlimitedStorage"],
+  "host_permissions": ["https://www.linkedin.com/*", "https://*.licdn.com/*"]
+}

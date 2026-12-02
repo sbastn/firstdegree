@@ -1,5 +1,6 @@
-// firstdegree feed watcher. Paste or inject into a linkedin.com/feed tab.
-// Records every feed item as it renders; read results from window.__fd.
+// firstdegree feed watcher. The extension adds it to the feed tab that Capture opens,
+// in the page's own world so it can read React's data. Records every feed item as it
+// renders; read results from window.__fd.
 (() => {
   if (window.__fd) { window.__fd.scan(); return "already running: " + window.__fd.items.size + " items"; }
 
@@ -14,7 +15,9 @@
   ];
   const TIME = /^(\d+)\s?(s|m|h|d|w|mo|y)\b/;
   const UNIT = { s: 1e3, m: 6e4, h: 36e5, d: 864e5, w: 6048e5, mo: 2592e6, y: 31536e6 };
-  const DEGREE = /^•\s*(1st|2nd|3rd\+)$/;
+  // "• Following" stands where the degree would, for people you follow but aren't connected to.
+  const DEGREE = /^•\s*(1st|2nd|3rd\+|Following)$/;
+  const INLINE_DEGREE = /^(.+?)\s*•\s*(1st|2nd|3rd\+|Following)$/; // "Name • 2nd", as group posts show it
   const clean = s => s.replace(/\s+/g, " ").trim();
   const bare = s => clean(s).replace(/^[^\p{L}]+/u, "");
 
@@ -29,7 +32,10 @@
   // The post's own urn lives on its reaction button ("...ReactionStateBindingKey.key.value.id").
   // Walk the item's component tree breadth-first and take the shallowest urn, skipping
   // `children` (which pulls in unrelated, page-wide data and caused wrong links).
-  function fiberUrns(li) {
+  // Group posts carry "urn:li:groupPost:<group>-<post>" instead of an activity urn.
+  // When none is found, `hints` collects the other urns nearby, to see what a new kind of post uses.
+  const URN = /urn:li:(?:activity|ugcPost|share):\d+|urn:li:groupPost:\d+-\d+/g;
+  function fiberUrns(li, hints = []) {
     const fk = Object.keys(li).find(k => k.startsWith("__reactFiber")); if (!fk) return [];
     const hits = new Map(); const seen = new Set();
     const scan = (o, d, path, depth) => {
@@ -37,7 +43,8 @@
       for (const k in o) {
         let v; try { v = o[k]; } catch { continue; }
         if (typeof v === "string") {
-          for (const m of v.matchAll(/urn:li:(activity|ugcPost|share):\d+/g)) {
+          if (hints.length < 8) for (const m of v.matchAll(/urn:li:\w+:[\w-]+/g)) if (!hints.includes(m[0]) && hints.length < 8) hints.push(m[0]);
+          for (const m of v.matchAll(URN)) {
             const score = depth - (/ReactionStateBindingKey/.test(path) ? 100 : 0);
             if (!hits.has(m[0]) || hits.get(m[0]) > score) hits.set(m[0], score);
           }
@@ -122,16 +129,27 @@
     if (head.includes("Promoted")) rec.label = "promoted";
 
     // Author: the line before the degree badge, or the first line for pages.
+    // Group posts start with the group's name, then the author and badge on one line.
     const dIdx = lines.findIndex((l, k) => k >= i && k < i + 6 && DEGREE.test(l));
-    rec.author = { name: dIdx > 0 ? lines[dIdx - 1] : lines[i] };
-    if (dIdx > 0) rec.author.degree = lines[dIdx].match(DEGREE)[1];
-    const hlIdx = dIdx > 0 ? dIdx + 1 : i + 1;
+    const gIdx = dIdx > 0 ? -1 : lines.findIndex((l, k) => k > i && k < i + 6 && INLINE_DEGREE.test(l));
+    let hlIdx;
+    if (gIdx > 0) {
+      const [, name, degree] = lines[gIdx].match(INLINE_DEGREE);
+      rec.group = lines[gIdx - 1];
+      rec.author = { name, degree };
+      hlIdx = gIdx + 1;
+    } else {
+      rec.author = { name: dIdx > 0 ? lines[dIdx - 1] : lines[i] };
+      if (dIdx > 0) rec.author.degree = lines[dIdx].match(DEGREE)[1];
+      hlIdx = dIdx > 0 ? dIdx + 1 : i + 1;
+    }
     rec.author.headline = lines[hlIdx] && !TIME.test(lines[hlIdx]) ? lines[hlIdx] : "";
 
     const tIdx = lines.findIndex((l, k) => k > i && k < i + 9 && TIME.test(l));
     if (tIdx > 0) { rec.ago = lines[tIdx].match(TIME)[0]; rec.date = ago(lines[tIdx]); }
-    const btn = lines.slice(i, (tIdx > 0 ? tIdx : i + 6) + 2).find(l => l === "Follow" || l === "Connect");
-    if (btn) rec.button = btn;
+    // "Join" is the group's button, not the author's, so it says nothing about following them.
+    const btn = lines.slice(i, (tIdx > 0 ? tIdx : i + 6) + 2).find(l => l === "Follow" || l === "Connect" || l === "Join");
+    if (btn && btn !== "Join") rec.button = btn;
 
     // Post text: from after the time/button line to the "more"/reactions/actions footer.
     let s = Math.max(tIdx, lines.indexOf(btn, i)) + 1;
@@ -167,9 +185,11 @@
       if (rec.actors.length > 1) rec.actor.name = rec.actors.map(a => a.name).join(" and ");
     }
 
-    const dom = [...li.querySelectorAll('a[href*="/feed/update/urn:li:"]')].map(a => a.href.match(/urn:li:\w+:\d+/)?.[0]).filter(Boolean);
+    const dom = [...li.querySelectorAll('a[href*="/feed/update/urn"]')].map(a => decodeURIComponent(a.href).match(URN)?.[0]).filter(Boolean);
     rec.trusted = dom.length > 0; // a link in the item itself beats guessing from page data
-    rec.urns = dom.length ? [dom[0]] : fiberUrns(li);
+    const hints = [];
+    rec.urns = dom.length ? [dom[0]] : fiberUrns(li, hints);
+    if (!rec.urns.length) rec.urnHints = hints;
     rec.media = mediaFor(li);
     return rec;
   }
@@ -203,44 +223,84 @@
     });
   }
 
-  function download(name) {
+  // Saving again after Continue capturing sends the whole session under the first save's
+  // time, so the extension replaces that capture instead of counting its items twice.
+  function capture() {
     scan();
-    const out = finalize();
-    const blob = new Blob([JSON.stringify({ capturedAt: new Date().toISOString(), started: window.__fd.started, items: out })], { type: "application/json" });
-    const a = Object.assign(document.createElement("a"), { href: URL.createObjectURL(blob), download: name });
-    document.body.appendChild(a); a.click(); a.remove();
-    return { items: out.length, withLinks: out.filter(r => r.url).length };
+    window.__fd.capturedAt ||= new Date().toISOString();
+    return { capturedAt: window.__fd.capturedAt, started: window.__fd.started, items: finalize() };
   }
 
-  // A button you click when you're done. Your click starts the download, so it
-  // saves straight to Downloads without anyone else approving it.
-  const btn = document.createElement("button");
-  btn.type = "button";
-  btn.id = "fd-done";
-  Object.assign(btn.style, {
+  // A button you click when you're done. Your click ends the capture and hands it to
+  // the extension (through bridge.js), which merges it and opens the viewer.
+  const bar = document.createElement("div");
+  bar.id = "fd-bar";
+  Object.assign(bar.style, {
     position: "fixed", left: "50%", transform: "translateX(-50%)", bottom: "24px", zIndex: 2147483647,
-    font: "600 15px/1.2 -apple-system, system-ui, sans-serif", color: "#fff", background: "#1f5a4f",
-    border: "0", borderRadius: "999px", padding: "14px 20px", cursor: "pointer",
-    boxShadow: "0 10px 30px -10px rgba(0,0,0,.45), 0 2px 6px rgba(0,0,0,.15)",
+    display: "flex", gap: "8px", alignItems: "center", whiteSpace: "nowrap",
   });
+  const pill = (id, bg) => {
+    const b = Object.assign(document.createElement("button"), { type: "button", id });
+    Object.assign(b.style, {
+      font: "600 15px/1.2 -apple-system, system-ui, sans-serif", color: "#fff", background: bg,
+      border: "0", borderRadius: "999px", padding: "14px 20px", cursor: "pointer",
+      boxShadow: "0 10px 30px -10px rgba(0,0,0,.45), 0 2px 6px rgba(0,0,0,.15)",
+    });
+    return b;
+  };
+  const btn = pill("fd-done", "#1f5a4f");
+  const more = pill("fd-continue", "#1f5a4f");
+  more.textContent = "Continue capturing";
+  more.hidden = true;
+  bar.append(btn, more);
+  // Sit over the feed column, not the middle of the window: the feed is off-center
+  // next to LinkedIn's side columns.
+  const place = () => {
+    const li = document.querySelector('main [role="listitem"]');
+    const r = li?.getBoundingClientRect();
+    bar.style.left = r?.width ? `${r.left + r.width / 2}px` : "50%";
+  };
+  addEventListener("resize", place);
   const label = () => {
     const f = finalize();
-    const mine = f.filter(r => r.actor || r.author?.degree === "1st").length;
-    btn.textContent = `Done doomscrolling · ${f.length} items, ${mine} from your people`;
+    const mine = f.filter(r => r.actor || ["1st", "Following"].includes(r.author?.degree)).length;
+    btn.textContent = `Done doomscrolling · ${f.length} items, ${mine} from your network`;
   };
-  btn.addEventListener("click", () => {
-    const stamp = new Date().toISOString().slice(0, 16).replace(/[:T]/g, "-");
-    const res = download(`firstdegree-capture-${stamp}.json`);
-    window.__fd.saved = { ...res, at: new Date().toISOString() };
-    btn.textContent = `Saved ${res.items} items. Claude picks it up from here.`;
-    btn.style.background = "#2b2b2b";
+  more.addEventListener("click", () => {
+    window.__fd.saved = null;
+    more.hidden = true;
+    btn.style.background = "#1f5a4f"; btn.style.cursor = "pointer";
+    label();
   });
-  document.body.appendChild(btn);
+  btn.addEventListener("click", () => {
+    if (window.__fd.saving || window.__fd.saved) return;
+    const cap = capture();
+    window.__fd.saving = true; window.__fd.failed = false;
+    btn.textContent = `Saving ${cap.items.length} items…`;
+    btn.style.background = "#2b2b2b";
+    window.postMessage({ source: "firstdegree", type: "capture", capture: cap }, location.origin);
+  });
+  addEventListener("message", e => {
+    if (e.source !== window || e.data?.source !== "firstdegree" || e.data.type !== "saved") return;
+    if (e.data.ok) {
+      window.__fd.saving = false;
+      window.__fd.saved = { items: e.data.items, at: new Date().toISOString() };
+      btn.textContent = `Saved ${e.data.items} items · open in the next tab`;
+      btn.style.cursor = "default";
+      more.hidden = false;
+    } else {
+      // Keep everything captured so far: another click tries again.
+      window.__fd.saving = false; window.__fd.failed = true;
+      btn.textContent = `Couldn’t save: ${e.data.error}. Click to try again.`;
+      btn.style.background = "#8a1c1c";
+    }
+  });
+  document.body.appendChild(bar);
 
   const mo = new MutationObserver(() => { clearTimeout(mo.t); mo.t = setTimeout(scan, 300); });
   mo.observe(document.querySelector("main") || document.body, { childList: true, subtree: true });
-  const timer = setInterval(() => { scan(); if (!window.__fd?.saved) label(); }, 2000);
-  scan(); label();
-  window.__fd = { items, scan, finalize, download, stop() { mo.disconnect(); clearInterval(timer); btn.remove(); }, started: new Date().toISOString() };
+  const timer = setInterval(() => { scan(); place(); if (!window.__fd?.saving && !window.__fd?.saved && !window.__fd?.failed) label(); }, 2000);
+  scan(); label(); place();
+  window.__fd = { items, scan, finalize, capture, stop() { mo.disconnect(); clearInterval(timer); removeEventListener("resize", place); bar.remove(); }, started: new Date().toISOString() };
   return "watching: " + items.size + " items so far";
 })();

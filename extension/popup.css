@@ -1,0 +1,17 @@
+:root { --bg: #fff; --ink: #000; --quiet: #6e6e6e; --line: #dcdcdc; color-scheme: light; }
+@media (prefers-color-scheme: dark) { :root { --bg: #0e0e0e; --ink: #f2f2f2; --quiet: #9a9a9a; --line: #363636; color-scheme: dark; } }
+* { box-sizing: border-box; }
+body { margin: 0; width: 300px; padding: 20px; background: var(--bg); color: var(--ink); font: 14px/1.4 "Helvetica Neue", Helvetica, Arial, system-ui, sans-serif; }
+h1 { font-size: 14px; font-weight: 700; margin: 0 0 20px; }
+p { margin: 0; }
+.hint { color: var(--quiet); margin: 8px 0 16px; }
+.hint:last-child { margin-bottom: 0; }
+a { color: inherit; text-underline-offset: 3px; }
+label { display: block; font-weight: 700; }
+input { width: 100%; font: inherit; color: var(--ink); background: transparent; border: 0; border-bottom: 1px solid var(--quiet); padding: 0 0 4px; margin-bottom: 16px; outline: none; }
+input:focus { border-bottom-color: var(--ink); }
+button { display: block; width: 100%; font: inherit; font-weight: 700; padding: 10px 14px; cursor: pointer; border-radius: 999px; background: transparent; color: var(--ink); border: 1px solid var(--ink); }
+button.primary, form button { background: var(--ink); color: var(--bg); }
+button:hover { opacity: .85; }
+:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+#last:empty { display: none; }

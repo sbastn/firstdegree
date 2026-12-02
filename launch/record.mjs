@@ -24,9 +24,10 @@ const STILLS = stillsArg > 0 ? process.argv[stillsArg + 1].split(",").map(Number
 // 1. A folder with the real viewer, the scene and the made-up data, served over http.
 const site = mkdtempSync(join(tmpdir(), "fd-launch-"));
 cpSync(join(ROOT, "index.html"), join(site, "index.html"));
+for (const f of ["viewer.css", "viewer.js"]) cpSync(join(ROOT, "extension", f), join(site, "extension", f));
 for (const f of ["scene.html", "data.mjs", "media"]) cpSync(join(HERE, f), join(site, f), { recursive: true });
 writeFileSync(join(site, "data.json"), JSON.stringify(viewerData()));
-const TYPES = { ".html": "text/html", ".mjs": "text/javascript", ".json": "application/json", ".svg": "image/svg+xml" };
+const TYPES = { ".html": "text/html", ".mjs": "text/javascript", ".js": "text/javascript", ".css": "text/css", ".json": "application/json", ".svg": "image/svg+xml" };
 const server = createServer((req, res) => {
   const file = join(site, decodeURIComponent(new URL(req.url, "http://x").pathname));
   if (!file.startsWith(site) || !existsSync(file)) { res.writeHead(404).end(); return; }

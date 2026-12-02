@@ -1,6 +1,6 @@
 # The user scrolls; the tool never browses
 
-LinkedIn has no API for your own feed, and an automated browser that walks the feed or visits ~300 profiles looks like scraping and puts the account at risk. So the watcher only listens: it records feed items as they render while the user scrolls their own feed at their own pace. Claude (or the user, pasting `scripts/watcher.js` by hand) adds the watcher to one tab and never navigates, scrolls or clicks on the user's behalf.
+LinkedIn has no API for your own feed, and an automated browser that walks the feed or visits ~300 profiles looks like scraping and puts the account at risk. So the watcher only listens: it records feed items as they render while the user scrolls their own feed at their own pace. The extension adds the watcher only to the feed tab the user opens with **Capture**, and never navigates, scrolls or clicks on the user's behalf.
 
 ## Considered Options
 

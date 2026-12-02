@@ -7,3 +7,4 @@ media/
 config.json
 .claude/settings.local.json
 launch/out/
+firstdegree-backup-*.json
