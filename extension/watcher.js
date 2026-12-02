@@ -1,6 +1,7 @@
 // firstdegree feed watcher. The extension adds it to the feed tab that Capture opens,
 // in the page's own world so it can read React's data. Records every feed item as it
-// renders; read results from window.__fd.
+// renders; read results from window.__fd. When captures come back empty or without
+// links, see docs/when-linkedin-changes.md.
 (() => {
   if (window.__fd) { window.__fd.scan(); return "already running: " + window.__fd.items.size + " items"; }
 
