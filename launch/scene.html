@@ -241,10 +241,8 @@ async function ready() {
   for (const [f, sel] of [[vfTime, "main.v-timeline li"], [vfType, ".cols li"]]) {
     const doc = f.contentDocument;
     for (let i = 0; !doc.querySelector(sel); i++) { if (i > 100) throw new Error("The viewer never rendered."); await new Promise(r => setTimeout(r, 50)); }
-    // Inbox is on its way out of the product, so the video leaves it out.
     // A class that looks exactly like the viewer's own hover, since nothing really hovers in a recording.
-    doc.head.insertAdjacentHTML("beforeend", `<style>#nav a[href^="#inbox"] { display: none; }
-      a.item.fd-hover { background: var(--hover); } a.item.fd-hover .go { opacity: 1; }</style>`);
+    doc.head.insertAdjacentHTML("beforeend", `<style>a.item.fd-hover { background: var(--hover); } a.item.fd-hover .go { opacity: 1; }</style>`);
   }
   const imgs = [...document.images, ...vfTime.contentDocument.images, ...vfType.contentDocument.images];
   imgs.forEach(i => i.loading = "eager");

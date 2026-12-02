@@ -122,27 +122,6 @@ a.item:hover .go, a.item:focus-visible .go { opacity: 1; }
 main.v-timeline { overflow-y: auto; }
 .v-timeline > ul { max-width: 528px; margin: 0 auto; padding-bottom: 64px; }
 
-/* ---------- Inbox: people on the left, their activity on the right ---------- */
-.inbox { height: 100%; display: grid; grid-template-columns: minmax(300px, 400px) 1fr; column-gap: 88px; }
-.inbox > * { min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding-bottom: 40px; scrollbar-width: thin; }
-.ib-col { margin-left: calc(-1 * var(--gutter)); }
-.who {
-  display: grid; grid-template-columns: 40px 1fr auto; column-gap: 26px; align-items: center;
-  padding: 14px 24px 14px var(--gutter);
-}
-.who:hover { background: var(--hover); }
-.who[aria-current="true"] { background: var(--selected); }
-.who .avatar { grid-row: 1 / span 2; }
-.who .name { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.who .counts { grid-column: 2; color: var(--quiet); }
-.who .time { grid-column: 3; grid-row: 1; }
-.ib-detail .item { grid-template-columns: 1fr; max-width: 720px; }
-.ib-detail .head { gap: 8px; flex-wrap: wrap; }
-.ib-detail .head .act { margin: 0; }
-.ib-detail .text { margin-top: 8px; max-width: 46ch; }
-.ib-detail .time { margin-left: auto; padding-left: 24px; }
-.back { display: none; font-weight: 700; padding: 0 0 16px 12px; }
-
 /* ---------- Stats: what the feed showed, and what was cut ---------- */
 main.v-stats { overflow-y: auto; }
 .stats { max-width: 1120px; margin: 0 auto; padding-bottom: 96px; }
@@ -181,16 +160,11 @@ main.v-stats { overflow-y: auto; }
   .cols { height: auto; grid-template-columns: 1fr; row-gap: 32px; }
   .col ul { overflow: visible; padding-bottom: 0; }
   .item { padding-right: 44px; padding-left: 8px; }
-  .inbox { height: auto; grid-template-columns: 1fr; }
-  .inbox > * { overflow: visible; }
-  .inbox.has-sel .ib-col { display: none; }
-  .inbox:not(.has-sel) .ib-detail { display: none; }
-  .back { display: inline-block; }
   .top { grid-template-columns: 1fr; row-gap: 56px; }
   .stats > * + * { margin-top: 56px; }
 }
 @media (prefers-reduced-motion: no-preference) {
-  a.item, .who { transition: background-color 80ms linear; }
+  a.item { transition: background-color 80ms linear; }
   .go { transition: opacity 80ms linear; }
 }
 </style>
@@ -214,10 +188,10 @@ main.v-stats { overflow-y: auto; }
 
 <script>
 (() => {
-  const VIEWS = [["type", "By type"], ["timeline", "Timeline"], ["inbox", "Inbox"], ["stats", "Stats"]];
+  const VIEWS = [["type", "By type"], ["timeline", "Timeline"], ["stats", "Stats"]];
   const REACT = { like: "liked", celebrate: "celebrated", insightful: "found insightful", support: "supported", love: "loved", funny: "found funny", repost: "reposted" };
   const ARROW = '<svg class="go" viewBox="0 0 26 26" aria-hidden="true"><path d="M3 23 23 3M9 3h14v14"/></svg>';
-  const state = { data: null, people: new Map(), items: [], view: "type", person: null, q: "", words: [] };
+  const state = { data: null, people: new Map(), items: [], view: "type", q: "", words: [] };
 
   const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   const initials = n => n.split(/\s+/).map(w => w[0]).slice(0, 2).join("").toUpperCase();
@@ -290,9 +264,8 @@ main.v-stats { overflow-y: auto; }
     state.words = fold(q.trim()).split(/\s+/).filter(Boolean);
   }
   // Every link keeps the search, so switching views doesn't lose it.
-  function hashFor(view, extra = {}) {
+  function hashFor(view) {
     const ps = new URLSearchParams();
-    if (extra.person) ps.set("person", extra.person);
     if (state.q.trim()) ps.set("q", state.q.trim());
     const qs = ps.toString();
     return "#" + view + (qs ? "?" + qs : "");
@@ -332,7 +305,6 @@ main.v-stats { overflow-y: auto; }
     const [view, rest] = location.hash.slice(1).split("?");
     state.view = VIEWS.some(([id]) => id === view) ? view : "type";
     const ps = new URLSearchParams(rest || "");
-    state.person = ps.get("person");
     setQuery(ps.get("q") || "");
     if (input.value !== state.q) input.value = state.q;
   }
@@ -340,7 +312,7 @@ main.v-stats { overflow-y: auto; }
   const input = document.getElementById("q");
   input.addEventListener("input", () => {
     setQuery(input.value);
-    history.replaceState(null, "", hashFor(state.view, { person: state.person }));
+    history.replaceState(null, "", hashFor(state.view));
     render();
   });
   input.addEventListener("keydown", e => { if (e.key === "Escape" && input.value) { input.value = ""; input.dispatchEvent(new Event("input")); } });
@@ -353,12 +325,10 @@ main.v-stats { overflow-y: auto; }
   });
 
   // ---------- an item ----------
-  function itemHTML(it, { byline = true } = {}) {
+  function itemHTML(it) {
     const p = state.people.get(it.person);
-    const head = byline
-      ? `<p class="head"><span class="name">${hl(p.name)}</span>${timeHTML(it)}</p>${it.type === "post" ? "" : `<p class="act">${action(it)}</p>`}`
-      : `<p class="head"><span class="name">${hl(p.name)}</span><span class="act">${action(it)}</span>${timeHTML(it)}</p>`;
-    const body = `${byline ? avatar(p) : ""}<div>${head}<p class="text">${hl(textOf(it))}</p>${mediaHTML(it)}</div>`;
+    const head = `<p class="head"><span class="name">${hl(p.name)}</span>${timeHTML(it)}</p>${it.type === "post" ? "" : `<p class="act">${action(it)}</p>`}`;
+    const body = `${avatar(p)}<div>${head}<p class="text">${hl(textOf(it))}</p>${mediaHTML(it)}</div>`;
     return it.url
       ? `<li><a class="item" href="${esc(it.url)}" target="_blank" rel="noopener">${body}${ARROW}<span hidden> (opens LinkedIn)</span></a></li>`
       : `<li><div class="item">${body}</div></li>`;
@@ -377,28 +347,6 @@ main.v-stats { overflow-y: auto; }
   }
 
   const viewTimeline = () => visible().length ? `<ul>${visible().map(it => itemHTML(it)).join("")}</ul>` : noMatch("posts, comments or reactions");
-
-  function viewInbox() {
-    const by = new Map();
-    for (const it of visible()) { if (!by.has(it.person)) by.set(it.person, []); by.get(it.person).push(it); }
-    if (!by.size) return noMatch("people or posts");
-    const ids = [...by.keys()]; // already newest first
-    const wide = matchMedia("(min-width: 901px)").matches;
-    const sel = by.has(state.person) ? state.person : wide ? ids[0] : null;
-    const counts = its => {
-      const c = { post: 0, comment: 0, reaction: 0 }; for (const it of its) c[it.type]++;
-      return [["Posts", c.post], ["Comments", c.comment], ["Reactions", c.reaction]].filter(([, n]) => n).map(([l, n]) => `${l} ${n}`).join(" – ");
-    };
-    const list = `<ul aria-label="People">${ids.map(id => {
-      const p = state.people.get(id), its = by.get(id);
-      return `<li><a class="who" href="${hashFor("inbox", { person: id })}"${id === sel ? ' aria-current="true"' : ""}>
-        ${avatar(p)}<span class="name">${hl(p.name)}</span>${timeHTML(its[0])}<span class="counts">${counts(its)}</span></a></li>`;
-    }).join("")}</ul>`;
-    const detail = sel
-      ? `<a class="back" href="${hashFor("inbox")}">← All people</a><ul>${by.get(sel).map(it => itemHTML(it, { byline: false })).join("")}</ul>`
-      : "";
-    return `<div class="inbox${state.person ? " has-sel" : ""}"><div class="ib-col">${list}</div><section class="ib-detail" aria-label="Activity">${detail}</section></div>`;
-  }
 
   function viewStats() {
     const d = state.data, runs = d.runs || [];
@@ -454,7 +402,7 @@ main.v-stats { overflow-y: auto; }
     const n = visible().length;
     document.getElementById("clear").hidden = !state.q;
     document.getElementById("count").textContent = state.words.length && state.view !== "stats" ? `${n} result${n === 1 ? "" : "s"}` : "";
-    main.innerHTML = ({ type: viewType, timeline: viewTimeline, inbox: viewInbox, stats: viewStats })[state.view]();
+    main.innerHTML = ({ type: viewType, timeline: viewTimeline, stats: viewStats })[state.view]();
   }
 
   readHash();
