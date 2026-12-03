@@ -37,7 +37,8 @@ function firstLine(text, n = 140) {
 // 3: group posts are filed under their author, not the group.
 // 4: capture times keep their "Z", so they read as UTC rather than local time.
 // 5: posts without a time on the page take it from their link.
-export const VERSION = 5;
+// 6: a repost with thoughts credits the original's author, not only the reposter.
+export const VERSION = 6;
 
 // A post's id holds when it was created: its top bits are milliseconds since 1970.
 // Boosted posts show "Promoted by …" where the time ("1w") would be, so this is their only date.
@@ -49,6 +50,28 @@ function linkTime(url) {
 }
 
 const FOLLOWING = /^•\s*Following$/;
+const DEGREE = /^•\s*(1st|2nd|3rd\+|Following)$/;
+const TIME = /^(\d+)\s?(s|m|h|d|w|mo|y)\b/;
+const UNIT = { s: 1e3, m: 6e4, h: 36e5, d: 864e5, w: 6048e5, mo: 2592e6, y: 31536e6 };
+
+// Watchers before VERSION 6 kept the post a repost with thoughts embeds inside the
+// reposter's text: "Name", "• 1st", headline, "6d • Edited •", then the original's text.
+// Split it off, dating it from the capture as the watcher would have.
+function splitQuoted(text, capturedAt) {
+  const lines = (text || "").split("\n");
+  const q = lines.findIndex((l, k) => k < lines.length - 1 && DEGREE.test(lines[k + 1]));
+  const qt = q < 0 ? -1 : lines.findIndex((l, k) => k > q + 1 && k < q + 10 && TIME.test(l) && (l.length <= 12 || /•$/.test(l)));
+  if (qt < 0) return null;
+  const [ago, n, u] = lines[qt].match(TIME);
+  return {
+    text: lines.slice(0, q).join("\n"),
+    quoted: { name: lines[q], degree: lines[q + 1].match(DEGREE)[1], headline: q + 2 < qt ? lines[q + 2] : "", ago,
+      date: new Date(new Date(capturedAt).getTime() - n * UNIT[u]).toISOString(),
+      text: lines.slice(qt + 1).join("\n") },
+  };
+}
+const RELATION = { "1st": "connection", Following: "following" };
+const qkey = x => cut(x.text, 60) || x.url;
 const INLINE_DEGREE = /^(.+?)\s*•\s*(1st|2nd|3rd\+|Following)$/;
 
 const byDateDesc = (a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : 0);
@@ -80,6 +103,17 @@ export function merge(data, cap, me) {
     if (url && !p.profileUrl) p.profileUrl = url;
     if (avatar) p.avatarUrl = avatar; // newest wins: LinkedIn image URLs expire
     return p;
+  }
+
+  // The original post inside a repost with thoughts, filed under its author when they're
+  // yours. The same post may turn up in several reposts or on its own: keep one, and prefer
+  // the original, whose link is its own rather than a repost's.
+  function addQuoted(q, via, link, media) {
+    const relation = RELATION[q?.degree];
+    if (!relation || SELF.has(q.name.toLowerCase())) return null;
+    const p = person(q.name, q.url, relation, q.headline, q.avatar || "");
+    if (!p.posts.some(x => qkey(x) === qkey(q))) p.posts.push({ date: q.date || capturedAt, firstSeen: capturedAt, text: q.text, via, url: link, media });
+    return relation;
   }
 
   function add(list, item, key) {
@@ -127,6 +161,8 @@ export function merge(data, cap, me) {
     const inGroup = group ? { group } : {};
     const button = r.button === "Join" ? undefined : r.button, date = r.date ?? null, link = r.url ?? "";
     const media = (r.media || []).map(m => ({ src: m.src, kind: m.kind ?? "image", alt: m.alt ?? "" }));
+    let quoted = r.quoted;
+    if (!quoted) { const sq = splitQuoted(text, capturedAt); if (sq) ({ text, quoted } = sq); }
 
     if (label === "promoted") { stats.promoted++; continue; }
     if (label === "suggested") { stats.suggested++; continue; }
@@ -153,11 +189,19 @@ export function merge(data, cap, me) {
           c => [c.url || c.snippet, c.kind]);
         }
       }
+      addQuoted(quoted, name, link, media);
       continue;
     }
 
+    // A reposter outside your network (or a page) can still bring you a post from your people.
+    const viaQuoted = () => {
+      const rel = addQuoted(quoted, name, link, media);
+      if (rel) stats[rel === "connection" ? "connection_posts" : "following_posts"]++;
+      return !!rel;
+    };
     if (!date && !deg) {
       // No author badge and no timestamp: a company page or a LinkedIn prompt.
+      if (viaQuoted()) continue;
       if ((url || "").includes("/company/") && !button) stats.pages++;
       else stats.prompts++;
       continue;
@@ -168,8 +212,13 @@ export function merge(data, cap, me) {
     // A Following badge, or no Follow button: you follow them. Group posts show no Follow
     // button for anyone, so there only the badge counts.
     else if (deg === "Following" || (!button && deg && !group)) { p = person(name, url, "following", headline, avatar); stats.following_posts++; }
-    else { stats.outside++; continue; }
-    add(p.posts, { date: date || capturedAt, firstSeen: capturedAt, text, ...inGroup, url: link, media }, x => x.url || cut(x.text, 80));
+    else { if (!viaQuoted()) stats.outside++; continue; }
+    const reposted = quoted ? { reposted: quoted.name } : {};
+    add(p.posts, { date: date || capturedAt, firstSeen: capturedAt, text, ...inGroup, ...reposted, url: link, media }, x => x.url || cut(x.text, 80));
+    // The original's author is yours too: file it under them as well.
+    addQuoted(quoted, name, link, media);
+    // A post seen on its own replaces a copy seen inside someone's repost.
+    if (!quoted) p.posts = p.posts.filter(x => !x.via || qkey(x) !== qkey({ text, url: link }));
   }
 
   for (const p of people.values()) for (const k of ["posts", "reactions", "comments"]) p[k].sort(byDateDesc);
@@ -183,7 +232,7 @@ export function merge(data, cap, me) {
   data.capturedAt = data.runs[data.runs.length - 1].capturedAt; // the newest capture, even when an older one is merged again
 
   // Quality: things that point at a watcher problem rather than a quiet feed.
-  const mine = items.filter(r => r.actor || ["1st", "Following"].includes(r.author?.degree) || FOLLOWING.test(r.author?.headline || ""));
+  const mine = items.filter(r => r.actor || ["1st", "Following"].includes(r.author?.degree) || FOLLOWING.test(r.author?.headline || "") || RELATION[r.quoted?.degree]);
   const noLink = mine.filter(r => !r.url).length;
   const noComment = items.filter(r => r.action === "comment" && !r.comment).length;
   if (noLink || noComment) notes.push(`quality: ${noLink} of your people's items without a link, ${noComment} comments without text`);

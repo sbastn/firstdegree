@@ -39,7 +39,9 @@ const EXT = !!globalThis.chrome?.runtime?.id;
   const postAge = it => it.pt
     ? ` from <time datetime="${new Date(it.pt).toISOString()}" title="${esc(new Date(it.pt).toLocaleString())}">${agoLong(it.pt)}</time>` : "";
   function action(it) {
-    if (it.type === "post") return "posted";
+    // A repost with thoughts: the reposter's post names the original's author, and the
+    // original, filed under its author, names who reposted it.
+    if (it.type === "post") return it.reposted ? `reposted ${hl(it.reposted)}’s post` : it.via ? `seen in ${hl(it.via)}’s repost` : "posted";
     const where = it.group ? ` in ${hl(it.group)}` : "";
     if (it.type === "reaction") return `${REACT[it.kind] || "reacted to"} ${hl(it.onPostBy)}’s post${postAge(it)}${where}`;
     return `commented on ${hl(it.onPostBy)}’s post${where}`;
@@ -122,7 +124,7 @@ const EXT = !!globalThis.chrome?.runtime?.id;
       // New: first seen in the latest capture. Not marked on a first capture, where everything would be.
       it.fresh = latest !== null && parse(it.firstSeen).getTime() === latest;
       const p = state.people.get(it.person);
-      it.hay = fold([p.name, p.headline, textOf(it), it.onPostBy, it.group].filter(Boolean).join("\n"));
+      it.hay = fold([p.name, p.headline, textOf(it), it.onPostBy, it.reposted, it.via, it.group].filter(Boolean).join("\n"));
     }
     items.sort((a, b) => b.t - a.t || b.pt - a.pt);
     state.items = items;
@@ -224,7 +226,7 @@ const EXT = !!globalThis.chrome?.runtime?.id;
   const NEW = `<span class="new" title="First seen in your latest capture">new</span>`;
   function itemHTML(it) {
     const p = state.people.get(it.person);
-    const head = `<p class="head"><span class="name">${hl(p.name)}</span>${timeHTML(it)}${it.fresh ? NEW : ""}</p>${it.type === "post" ? "" : `<p class="act">${action(it)}</p>`}`;
+    const head = `<p class="head"><span class="name">${hl(p.name)}</span>${timeHTML(it)}${it.fresh ? NEW : ""}</p>${it.type === "post" && !it.reposted && !it.via ? "" : `<p class="act">${action(it)}</p>`}`;
     const body = `${avatar(p)}<div>${head}<p class="text">${hl(textOf(it))}</p>${mediaHTML(it)}</div>`;
     return it.url
       ? `<li><a class="item" href="${esc(it.url)}" target="_blank" rel="noopener">${body}${ARROW}<span hidden> (opens LinkedIn)</span></a></li>`

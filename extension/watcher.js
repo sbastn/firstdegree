@@ -170,6 +170,26 @@
     const stop = lines.findIndex((l, k) => k >= s && (l === "… more" || /^[\d,.]+ (reactions?|comments?)$/.test(l) || l === "Like" || l === "Show translation"));
     rec.text = lines.slice(s, stop > 0 ? stop : s + 8).join("\n").slice(0, 1200);
 
+    // A repost with thoughts has no "reposted" header: it's the reposter's own post, with the
+    // original embedded under their text as its author's name, a degree badge, a headline,
+    // a time, then its text. Keep the original apart, so its author gets the credit.
+    const foot = lines.findIndex((l, k) => k >= s && (/^[\d,.]+ (reactions?|comments?|reposts?)$/.test(l) || l === "Like"));
+    const end = foot > 0 ? foot : lines.length;
+    const q = lines.findIndex((l, k) => k >= s && k < end - 1 && DEGREE.test(lines[k + 1]));
+    const qt = q < 0 ? -1 : lines.findIndex((l, k) => k > q + 1 && k < Math.min(q + 10, end) && TIME.test(l) && (l.length <= 12 || /•$/.test(l)));
+    if (qt > 0) {
+      const qstop = lines.findIndex((l, k) => k > qt && k < end && (l === "… more" || l === "Show translation"));
+      const name = lines[q];
+      rec.quoted = {
+        name, degree: lines[q + 1].match(DEGREE)[1],
+        headline: q + 2 < qt ? lines[q + 2] : "",
+        ago: lines[qt].match(TIME)[0], date: ago(lines[qt]),
+        text: lines.slice(qt + 1, qstop > 0 ? qstop : end).join("\n").slice(0, 1200),
+        url: linkFor(li, name), avatar: imgFor(li, name),
+      };
+      rec.text = lines.slice(s, stop > 0 ? Math.min(stop, q) : q).join("\n").slice(0, 1200);
+    }
+
     // The actor's own comment, shown under the post.
     if (rec.action === "comment") {
       // Under the post: "<name> …badges", "<name>", "• 1st", headline, "1w", comment text.
@@ -285,7 +305,7 @@
   // The total moves even when nothing from your network turns up, so you can see it's working.
   const label = () => {
     const f = finalize();
-    const mine = f.filter(r => r.actor || ["1st", "Following"].includes(r.author?.degree)).length;
+    const mine = f.filter(r => r.actor || ["1st", "Following"].includes(r.author?.degree) || ["1st", "Following"].includes(r.quoted?.degree)).length;
     show("Open 1st degree", `${mine} of ${f.length} from your network`);
   };
   more.addEventListener("click", () => {
