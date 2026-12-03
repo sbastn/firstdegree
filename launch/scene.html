@@ -38,6 +38,12 @@
   .bar i { border-radius: 50%; background: #d6d4cf; flex: none; }
   .url { flex: 1; border-radius: 999px; background: #eeece7; display: flex; align-items: center; color: #6b6964; white-space: nowrap; overflow: hidden; }
 
+  /* LinkedIn's windows wear LinkedIn blue, so they read as LinkedIn at a glance */
+  .win.li { box-shadow: 0 0 0 3px #0a66c2, 0 60px 120px -50px rgba(10,60,120,.5), 0 24px 48px -24px rgba(10,60,120,.22); }
+  .win.li .bar { background: #0a66c2; border-bottom: 0; }
+  .win.li .bar i { background: rgba(255,255,255,.45); }
+  .win.li .url { background: rgba(255,255,255,.16); color: #fff; }
+
   #fwin { width: 960px; height: 1110px; background: #edecea; }
   #fwin .bar { height: 78px; gap: 12px; padding: 0 28px; }
   #fwin .bar i { width: 18px; height: 18px; }
@@ -68,12 +74,9 @@
   .post .social { margin-top: 26px; font-size: 23px; color: #7a7a7a; }
   .post .acts { display: flex; justify-content: space-around; margin-top: 18px; padding-top: 20px; border-top: 2px solid #eee; font-size: 25px; font-weight: 700; color: #5a5a5a; }
 
-  #vwin { width: 1200px; height: 1388px; }
-  #vwin .bar { height: 98px; gap: 15px; padding: 0 35px; }
-  #vwin .bar i { width: 22px; height: 22px; }
-  #vwin .url { margin-left: 28px; height: 58px; padding: 0 30px; font-size: 30px; }
-  #vwin .content { position: absolute; left: 0; right: 0; top: 98px; bottom: 0; overflow: hidden; }
-  #vwin iframe { position: absolute; left: 0; top: 0; width: 1200px; height: 1290px; border: 0; background: #fff; }
+  /* the viewer has no window: it sits on the page itself, and runs past the bottom edge */
+  #vwin { position: relative; width: 1200px; height: 1500px; overflow: hidden; }
+  #vwin iframe { position: absolute; left: 0; top: 0; width: 1200px; height: 1500px; border: 0; background: transparent; }
 
   /* squares */
   #squares { position: absolute; inset: 0; z-index: 4; pointer-events: none; }
@@ -95,21 +98,18 @@
     <p><span class="w"><span>Your LinkedIn feed,</span></span><br><span class="w"><span><mark>only your people.</mark></span></span></p>
   </div>
 
-  <div id="fcam" class="cam"><div id="fwin" class="win">
+  <div id="fcam" class="cam"><div id="fwin" class="win li">
     <div class="bar"><i></i><i></i><i></i><span class="url">linkedin.com/feed</span></div>
     <div id="feed"></div>
     <button id="done" type="button"></button>
   </div></div>
 
-  <div id="vcam" class="cam"><div id="vwin" class="win">
-    <div class="bar"><i></i><i></i><i></i><span class="url" id="vurl"></span></div>
-    <div class="content">
-      <iframe id="vfTime" title="1st degree, Timeline"></iframe>
-      <iframe id="vfType" title="1st degree, By type"></iframe>
-    </div>
+  <div id="vcam" class="cam"><div id="vwin">
+    <iframe id="vfTime" title="1st degree, Timeline"></iframe>
+    <iframe id="vfType" title="1st degree, By type"></iframe>
   </div></div>
 
-  <div id="pcam" class="cam"><div id="pwin" class="win">
+  <div id="pcam" class="cam"><div id="pwin" class="win li">
     <div class="bar"><i></i><i></i><i></i><span class="url" id="purl"></span></div>
     <article class="post" id="ppost"></article>
   </div></div>
@@ -234,7 +234,7 @@ const loaded = f => new Promise(r => f.addEventListener("load", r, { once: true 
 const loads = [loaded(vfTime), loaded(vfType)];
 vfTime.src = "index.html#timeline";
 vfType.src = "index.html#type";
-const VB = 98; // viewer window's bar height
+const VB = 0; // the viewer has no browser bar above it
 const V = {};
 
 async function ready() {
@@ -243,7 +243,8 @@ async function ready() {
     const doc = f.contentDocument;
     for (let i = 0; !doc.querySelector(sel); i++) { if (i > 100) throw new Error("The viewer never rendered."); await new Promise(r => setTimeout(r, 50)); }
     // A class that looks exactly like the viewer's own hover, since nothing really hovers in a recording.
-    doc.head.insertAdjacentHTML("beforeend", `<style>a.item.fd-hover { background: var(--hover); } a.item.fd-hover .go { opacity: 1; }</style>`);
+    // And the page's own background, so the viewer reads as part of the video, not a window in it.
+    doc.head.insertAdjacentHTML("beforeend", `<style>:root { --bg: #f3f1ec; } a.item.fd-hover { background: var(--hover); } a.item.fd-hover .go { opacity: 1; }</style>`);
   }
   const imgs = [...document.images, ...vfTime.contentDocument.images, ...vfType.contentDocument.images];
   imgs.forEach(i => i.loading = "eager");
@@ -254,31 +255,42 @@ async function ready() {
   V.feedMax = $("#feed").scrollHeight - (1110 - 106) + 150;
   const td = vfTime.contentDocument, yd = vfType.contentDocument;
   V.time = td; V.type = yd; V.input = yd.getElementById("q");
+  // The Timeline's column, so the zoom keeps it in the middle of the frame.
+  const col = td.querySelector("main.v-timeline li").parentElement.getBoundingClientRect();
+  V.tlMid = col.left + col.width / 2;
+  const tm = td.querySelector("main");
+  V.tlScroll = Math.min(560, tm.scrollHeight - tm.clientHeight);
   const r = el => el.getBoundingClientRect();
   const nt = r(td.querySelector('#nav a[href^="#type"]'));
   V.navType = [nt.left + nt.width / 2, VB + nt.top + nt.height * .6];
   const q = r(V.input);
   V.field = [q.left + 70, VB + q.top + q.height / 2];
   // The kept squares land on the Timeline's avatars, so each becomes a person.
-  const avs = [...td.querySelectorAll("main.v-timeline .avatar")].filter(a => r(a).top < 1290 - 80);
+  const avs = [...td.querySelectorAll("main.v-timeline .avatar")].filter(a => r(a).top < (1350 - 200) / .8 - 80);
   V.avatars = avs.map(a => { const x = r(a); return [x.left, VB + x.top, x.width]; });
   V.avatarColor = td.defaultView.getComputedStyle(avs[0]).backgroundColor.match(/\d+/g).slice(0, 3).map(Number);
 }
 
 // ---------- cameras ----------
+// LinkedIn's windows start below the caption band's fade, so their blue bar stays flat.
+const LI_TOP = 222;
 const fKeys = () => [
-  [0, 0, 0, 60, 200, 1],
-  [T.zoomBtn[0], 0, 0, 60, 200, 1],
+  [0, 0, 0, 60, LI_TOP, 1],
+  [T.zoomBtn[0], 0, 0, 60, LI_TOP, 1],
   [T.zoomBtn[1], ...V.btn, 540, 1000, 1.32],
 ];
 const vKeys = () => {
   const post = V.post || [300, 700];
+  // Zooming into the Timeline (and back out) scales about the one window point that stays put
+  // between the wide view (x 0 at 60, zoom .8) and the close one (Timeline centred, zoom 1.3).
+  // Moving the focus while zooming would make the camera swing in an arc.
+  const px = (540 - 60 - 1.3 * V.tlMid) / (.8 - 1.3), sx = 60 + .8 * px;
   return [
     [0, 0, 0, 60, 200, .8],
-    [T.tlZoom[0], 0, 0, 60, 200, .8],
-    [T.tlZoom[1], 745, 0, 540, 200, 1.3],
-    [T.swap[0], 745, 0, 540, 200, 1.3],
-    [T.overview[0], 0, 0, 60, 200, .8],
+    [T.tlZoom[0], px, 0, sx, 200, .8],
+    [T.tlZoom[1], px, 0, sx, 200, 1.3],
+    [T.swap[0], px, 0, sx, 200, 1.3],
+    [T.overview[0], px, 0, sx, 200, .8],
     [T.overview[1], 0, 0, 60, 200, .8],
     [T.cols[1], 0, VB, 0, 190, 1.6],
     [T.pan[1], 1200 - 1080 / 1.6, VB, 0, 190, 1.6, io],
@@ -352,7 +364,7 @@ async function render(t) {
   $("#vcam").style.opacity = t < T.viewerIn || push >= 1 ? 0 : 1;
   if (V.postLink) V.postLink.classList.toggle("fd-hover", t >= T.hover);
   // the post, opened on LinkedIn: pushes in like a new tab, settles with a slow push-in, then leaves for the end card
-  const pout = seg(t, ...T.out), pc = camera([[0, 0, 0, 60, 200, 1], [T.toLinkedIn[1], 0, 0, 60, 200, 1], [T.out[0], 480, 0, 540, 200, 1.06, io]], t);
+  const pout = seg(t, ...T.out), pc = camera([[0, 0, 0, 60, LI_TOP, 1], [T.toLinkedIn[1], 0, 0, 60, LI_TOP, 1], [T.out[0], 480, 0, 540, LI_TOP, 1.06, io]], t);
   $("#pcam").style.transform = `translate(${pc.tx + (1 - push) * 1300}px, ${pc.ty - inCubic(pout) * 120}px)`;
   $("#pcam").style.opacity = push <= 0 ? 0 : 1 - pout;
   $("#pwin").style.zoom = pc.z;
@@ -363,9 +375,7 @@ async function render(t) {
   vfTime.style.opacity = seg(t, ...T.reveal);
   vfTime.style.transform = `translateX(${-swap * 1200}px)`;
   vfType.style.transform = `translateX(${(1 - swap) * 1200}px)`;
-  V.time.querySelector("main").scrollTop = 240 * io(seg(t, ...T.tlScroll));
-  const hash = (t < T.swap[0] + .15 ? vfTime : vfType).contentWindow.location.hash;
-  $("#vurl").textContent = "localhost:4600/" + hash;
+  V.time.querySelector("main").scrollTop = V.tlScroll * io(seg(t, ...T.tlScroll));
 
   // squares: burst from the button, the rest fade to grey in a wave, sort, drop away;
   // the kept ones fly into the Timeline and become its first items
