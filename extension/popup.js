@@ -11,7 +11,7 @@ async function show() {
   $("#name").textContent = me.join(", ");
   const data = await store.get("kv", "data");
   if (data?.capturedAt) {
-    const when = new Date(data.capturedAt).toLocaleString(undefined, { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" });
+    const when = new Date(/T\d\d:\d\d$/.test(data.capturedAt) ? data.capturedAt + "Z" : data.capturedAt).toLocaleString(undefined, { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" });
     $("#last").textContent = `Last capture ${when}. ${data.people.length} people so far.`;
   }
 }

@@ -20,13 +20,28 @@ const EXT = !!globalThis.chrome?.runtime?.id;
     if (d < 60) return `${Math.round(d / 7)}w`;
     return new Date(t).toLocaleDateString(undefined, { month: "short", day: "numeric" });
   }
-  const timeHTML = it => `<time class="time" datetime="${new Date(it.t).toISOString()}" title="${esc(it.type === "reaction"
-    ? "LinkedIn doesn’t show when someone reacted. This is when it was captured."
-    : new Date(it.t).toLocaleString())}">${ago(it.t)}</time>`;
+  // Capture times stored before merge VERSION 4 lost their "Z" ("2026-12-03T09:40"); they are UTC.
+  const parse = s => new Date(/T\d\d:\d\d$/.test(s) ? s + "Z" : s);
+  // LinkedIn doesn't show when someone reacted, so a reaction shows no time of its own;
+  // its line says how old the post is instead.
+  const timeHTML = it => it.type === "reaction" ? ""
+    : `<time class="time" datetime="${new Date(it.t).toISOString()}" title="${esc(new Date(it.t).toLocaleString())}">${ago(it.t)}</time>`;
+  // "2 weeks ago", or "Oct 3" after two months.
+  function agoLong(t) {
+    const n = (v, u) => `${v} ${u}${v === 1 ? "" : "s"} ago`;
+    const m = Math.round((Date.now() - t) / 6e4);
+    if (m < 60) return n(Math.max(m, 1), "minute");
+    const h = Math.round(m / 60); if (h < 24) return n(h, "hour");
+    const d = Math.round(h / 24); if (d < 14) return n(d, "day");
+    if (d < 60) return n(Math.round(d / 7), "week");
+    return `${new Date(t).toLocaleDateString(undefined, { month: "short", day: "numeric" })}`;
+  }
+  const postAge = it => it.pt
+    ? ` from <time datetime="${new Date(it.pt).toISOString()}" title="${esc(new Date(it.pt).toLocaleString())}">${agoLong(it.pt)}</time>` : "";
   function action(it) {
     if (it.type === "post") return "posted";
     const where = it.group ? ` in ${hl(it.group)}` : "";
-    if (it.type === "reaction") return `${REACT[it.kind] || "reacted to"} ${hl(it.onPostBy)}’s post${where}`;
+    if (it.type === "reaction") return `${REACT[it.kind] || "reacted to"} ${hl(it.onPostBy)}’s post${postAge(it)}${where}`;
     return `commented on ${hl(it.onPostBy)}’s post${where}`;
   }
   // The post's first image, saved locally at ingest (LinkedIn's own links expire).
@@ -91,6 +106,8 @@ const EXT = !!globalThis.chrome?.runtime?.id;
   function ingest(data) {
     state.data = data;
     state.people = new Map(data.people.map(p => [p.id, p]));
+    const runs = data.runs || [];
+    const latest = runs.length > 1 && data.capturedAt ? parse(data.capturedAt).getTime() : null;
     const items = [];
     for (const p of data.people) {
       for (const x of p.posts || []) items.push({ type: "post", person: p.id, ...x });
@@ -98,9 +115,12 @@ const EXT = !!globalThis.chrome?.runtime?.id;
       for (const x of p.reactions || []) items.push({ type: "reaction", person: p.id, ...x });
     }
     for (const it of items) {
-      // Posts and comments carry their own date; LinkedIn never shows when someone reacted.
-      it.t = new Date(it.type === "reaction" ? (it.firstSeen || it.date) : it.date).getTime();
-      it.pt = it.postDate ? new Date(it.postDate).getTime() : 0;
+      // Posts and comments carry their own date. LinkedIn never shows when someone reacted,
+      // so a reaction sits at its post's date (ADR 0006).
+      it.pt = it.postDate ? parse(it.postDate).getTime() : 0;
+      it.t = it.type === "reaction" && it.pt ? it.pt : parse(it.date).getTime();
+      // New: first seen in the latest capture. Not marked on a first capture, where everything would be.
+      it.fresh = latest !== null && parse(it.firstSeen).getTime() === latest;
       const p = state.people.get(it.person);
       it.hay = fold([p.name, p.headline, textOf(it), it.onPostBy, it.group].filter(Boolean).join("\n"));
     }
@@ -201,9 +221,10 @@ const EXT = !!globalThis.chrome?.runtime?.id;
   });
 
   // ---------- an item ----------
+  const NEW = `<span class="new" title="New in your latest capture"><span class="sr">New</span></span>`;
   function itemHTML(it) {
     const p = state.people.get(it.person);
-    const head = `<p class="head"><span class="name">${hl(p.name)}</span>${timeHTML(it)}</p>${it.type === "post" ? "" : `<p class="act">${action(it)}</p>`}`;
+    const head = `<p class="head"><span class="name">${hl(p.name)}</span>${timeHTML(it)}${it.fresh ? NEW : ""}</p>${it.type === "post" ? "" : `<p class="act">${action(it)}</p>`}`;
     const body = `${avatar(p)}<div>${head}<p class="text">${hl(textOf(it))}</p>${mediaHTML(it)}</div>`;
     return it.url
       ? `<li><a class="item" href="${esc(it.url)}" target="_blank" rel="noopener">${body}${ARROW}<span hidden> (opens LinkedIn)</span></a></li>`
@@ -250,7 +271,7 @@ const EXT = !!globalThis.chrome?.runtime?.id;
     ].filter(([, n], i) => n || i === 0);
     const otherKinds = [["suggested", "suggested"], ["pages", "company pages"], ["prompts", "LinkedIn prompts"]]
       .filter(([k]) => sum(k)).map(([, l]) => l).join(", ");
-    const when = s => new Date(s).toLocaleString(undefined, { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" });
+    const when = s => parse(s).toLocaleString(undefined, { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" });
 
     const c = { post: 0, comment: 0, reaction: 0 }; for (const it of state.items) c[it.type]++;
     const ppl = d.people || [], conn = ppl.filter(p => p.relation === "connection").length;

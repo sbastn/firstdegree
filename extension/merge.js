@@ -35,7 +35,8 @@ function firstLine(text, n = 140) {
 // Bump when the merge changes how items are sorted: stored networks are rebuilt from their raw captures.
 // 2: "• Following" counts as someone you follow.
 // 3: group posts are filed under their author, not the group.
-export const VERSION = 3;
+// 4: capture times keep their "Z", so they read as UTC rather than local time.
+export const VERSION = 4;
 
 const FOLLOWING = /^•\s*Following$/;
 const INLINE_DEGREE = /^(.+?)\s*•\s*(1st|2nd|3rd\+|Following)$/;
@@ -53,7 +54,9 @@ export function merge(data, cap, me) {
   const SELF = new Set((Array.isArray(me) ? me : [me]).map(n => (n || "").trim().toLowerCase()).filter(Boolean));
   if (!SELF.size) throw new Error("Set your name first, so your own activity doesn't count as a connection's.");
   data = data ? structuredClone(data) : { people: [], runs: [] };
-  const capturedAt = cap.capturedAt.slice(0, 16);
+  // To the minute, so saving the same session again replaces its run. Keep the "Z":
+  // without it, the time reads as local and every capture-dated item shifts by the UTC offset.
+  const capturedAt = cap.capturedAt.slice(0, 16) + "Z";
   const notes = [];
   const people = new Map(data.people.map(p => [p.id, p]));
   const items = structuredClone(cap.items);
