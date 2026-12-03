@@ -82,8 +82,8 @@
     return "";
   }
 
-  // The post's own images: anything large in the item. Photos, article covers and
-  // video thumbnails render ~550px wide; profile photos and logos are 24-48px.
+  // The post's own images: anything large in the item. Photos and article covers
+  // render ~550px wide; profile photos and logos are 24-48px.
   // Images load lazily, so this runs again after the item's text stops changing.
   function mediaFor(li) {
     const out = [];
@@ -93,6 +93,14 @@
       if (img.getBoundingClientRect().width < 200) continue;
       const kind = img.closest("[data-vjs-player], .video-js") || /\/playlist\/|thumbnail/.test(src) || li.querySelector("video") ? "video" : "image";
       if (!out.some(m => m.src === src)) out.push({ src, kind, alt: img.alt && img.alt !== "View image" ? img.alt : "" });
+    }
+    // A video's thumbnail isn't an <img>: it's the <video>'s poster, which the player also
+    // shows as a background image on its .vjs-poster cover.
+    for (const el of li.querySelectorAll("video, .vjs-poster")) {
+      if (el.getBoundingClientRect().width < 200) continue;
+      const src = el.poster || getComputedStyle(el).backgroundImage.match(/url\("?([^")]+)"?\)/)?.[1] || "";
+      if (!/^https:\/\/[^/]*licdn\.com\//.test(src) || out.some(m => m.src === src)) continue;
+      out.push({ src, kind: "video", alt: "" });
     }
     return out;
   }
