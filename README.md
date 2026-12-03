@@ -14,6 +14,14 @@ It's a personal tool that reads only what your own browser shows you while you s
 2. Click **Load unpacked** and choose this repo's `extension/` folder.
 3. Pin **1st degree** to the toolbar, click it, and enter your name as LinkedIn shows it. This keeps your own posts and reactions out of your network. If LinkedIn shows your name in more than one way, separate them with commas.
 
+## Update
+
+1. Get the new code, for example with `git pull`.
+2. Open `chrome://extensions` and click the reload icon on the **1st degree** card.
+3. Reload any open LinkedIn tabs so they pick up the new version.
+
+Reloading keeps your data. Don't remove the extension and load it again, because removing it deletes everything it has stored.
+
 ## Capture your feed
 
 1. Click **1st degree** in the toolbar, then **Capture**. Your feed opens in a new tab.
