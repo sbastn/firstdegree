@@ -38,7 +38,9 @@ function firstLine(text, n = 140) {
 // 4: capture times keep their "Z", so they read as UTC rather than local time.
 // 5: posts without a time on the page take it from their link.
 // 6: a repost with thoughts credits the original's author, not only the reposter.
-export const VERSION = 6;
+// 7: the "Name and 190 others reacted" footer isn't post text, and a post re-rendered with
+//    different text keeps its link.
+export const VERSION = 7;
 
 // A post's id holds when it was created: its top bits are milliseconds since 1970.
 // Boosted posts show "Promoted by …" where the time ("1w") would be, so this is their only date.
@@ -70,6 +72,7 @@ function splitQuoted(text, capturedAt) {
       text: lines.slice(qt + 1).join("\n") },
   };
 }
+const REACTED = /^.+ and [\d,.]+ others? reacted$/;
 const RELATION = { "1st": "connection", Following: "following" };
 const qkey = x => cut(x.text, 60) || x.url;
 const INLINE_DEGREE = /^(.+?)\s*•\s*(1st|2nd|3rd\+|Following)$/;
@@ -132,7 +135,9 @@ export function merge(data, cap, me) {
   for (const r of items) {
     if (!r.url) continue;
     if (!owners.has(r.url)) owners.set(r.url, new Set());
-    owners.get(r.url).add(JSON.stringify([r.author?.name ?? null, cut(r.text || "", 80)]));
+    // By first line, not the whole text: LinkedIn re-renders some posts with more text
+    // (a job card's title shows up twice once it loads), and the same post isn't two.
+    owners.get(r.url).add(JSON.stringify([r.author?.name ?? null, cut(firstLine(r.text), 80)]));
   }
   const shared = new Set([...owners].filter(([, o]) => o.size > 1).map(([u]) => u));
   for (const r of items) if (shared.has(r.url)) r.url = "";
@@ -148,6 +153,9 @@ export function merge(data, cap, me) {
     const actor = a.name, adeg = a.degree, aurl = a.url;
     let name = au.name ?? "", deg = au.degree, url = au.url ?? "", headline = au.headline ?? "";
     let group = r.group || "", avatar = au.avatar || "", text = r.text ?? "";
+    // Watchers before VERSION 7 kept the "Name and 190 others reacted" footer as text.
+    const foot = text.split("\n").findIndex(l => REACTED.test(l));
+    if (foot >= 0) text = text.split("\n").slice(0, foot).join("\n");
     // Watchers before VERSION 2 read the "• Following" badge as the headline.
     if (!deg && FOLLOWING.test(headline)) { deg = "Following"; headline = ""; }
     // Watchers before VERSION 3 read a group post's group as its author, the author and

@@ -19,6 +19,8 @@
   // "• Following" stands where the degree would, for people you follow but aren't connected to.
   const DEGREE = /^•\s*(1st|2nd|3rd\+|Following)$/;
   const INLINE_DEGREE = /^(.+?)\s*•\s*(1st|2nd|3rd\+|Following)$/; // "Name • 2nd", as group posts show it
+  // The reactions count can name someone instead: "Antonio Elena and 190 others reacted".
+  const REACTED = /^.+ and [\d,.]+ others? reacted$/;
   const clean = s => s.replace(/\s+/g, " ").trim();
   const bare = s => clean(s).replace(/^[^\p{L}]+/u, "");
 
@@ -167,13 +169,13 @@
     // Post text: from after the time/button line to the "more"/reactions/actions footer.
     let s = Math.max(tIdx, lines.indexOf(btn, i)) + 1;
     if (s <= 0) s = hlIdx + 1;
-    const stop = lines.findIndex((l, k) => k >= s && (l === "… more" || /^[\d,.]+ (reactions?|comments?)$/.test(l) || l === "Like" || l === "Show translation"));
+    const stop = lines.findIndex((l, k) => k >= s && (l === "… more" || /^[\d,.]+ (reactions?|comments?)$/.test(l) || REACTED.test(l) || l === "Like" || l === "Show translation"));
     rec.text = lines.slice(s, stop > 0 ? stop : s + 8).join("\n").slice(0, 1200);
 
     // A repost with thoughts has no "reposted" header: it's the reposter's own post, with the
     // original embedded under their text as its author's name, a degree badge, a headline,
     // a time, then its text. Keep the original apart, so its author gets the credit.
-    const foot = lines.findIndex((l, k) => k >= s && (/^[\d,.]+ (reactions?|comments?|reposts?)$/.test(l) || l === "Like"));
+    const foot = lines.findIndex((l, k) => k >= s && (/^[\d,.]+ (reactions?|comments?|reposts?)$/.test(l) || REACTED.test(l) || l === "Like"));
     const end = foot > 0 ? foot : lines.length;
     const q = lines.findIndex((l, k) => k >= s && k < end - 1 && DEGREE.test(lines[k + 1]));
     const qt = q < 0 ? -1 : lines.findIndex((l, k) => k > q + 1 && k < Math.min(q + 10, end) && TIME.test(l) && (l.length <= 12 || /•$/.test(l)));
@@ -218,13 +220,25 @@
       if (rec.actors.length > 1) rec.actor.name = rec.actors.map(a => a.name).join(" and ");
     }
 
+    findUrns(li, rec);
+    rec.media = mediaFor(li);
+    return rec;
+  }
+
+  function findUrns(li, rec) {
     const dom = [...li.querySelectorAll('a[href*="/feed/update/urn"]')].map(a => decodeURIComponent(a.href).match(URN)?.[0]).filter(Boolean);
     rec.trusted = dom.length > 0; // a link in the item itself beats guessing from page data
     const hints = [];
     rec.urns = dom.length ? [dom[0]] : fiberUrns(li, hints);
-    if (!rec.urns.length) rec.urnHints = hints;
-    rec.media = mediaFor(li);
-    return rec;
+    rec.urnHints = rec.urns.length ? undefined : hints;
+  }
+
+  // Which post an item is, for telling whether two items claiming one urn are really two posts.
+  // Not the whole key: LinkedIn re-renders some posts with different text (a job card's title
+  // shows up twice once it loads), and the same post must not count as two.
+  const postId = r => [r.actor?.name || "", r.action, r.author.name, (r.text.split("\n")[0] || "").slice(0, 60)].join("|");
+  function claim(r) {
+    for (const u of r.urns) { if (!urnOwners.has(u)) urnOwners.set(u, new Set()); urnOwners.get(u).add(postId(r)); }
   }
 
   function scan() {
@@ -233,6 +247,8 @@
         // Text unchanged, but images may have loaded since: add any new ones.
         const it = items.get(li.__fdKey);
         if (it) for (const m of mediaFor(li)) if (!it.media.some(x => x.src === m.src)) it.media.push(m);
+        // React may not have attached the post's data when the item was first read: look again.
+        if (it && !it.urns.length) { findUrns(li, it); claim(it); }
         continue;
       }
       let rec; try { rec = parse(li); } catch (e) { continue; }
@@ -240,7 +256,7 @@
       li.__fdDone = true; li.__fdLen = li.innerText.length;
       const key = (rec.actor?.name || "") + "|" + rec.action + "|" + rec.author.name + "|" + rec.text.slice(0, 80);
       rec.capturedAt = new Date().toISOString();
-      for (const u of rec.urns) { if (!urnOwners.has(u)) urnOwners.set(u, new Set()); urnOwners.get(u).add(key); }
+      claim(rec);
       const prev = items.get(key);
       if (prev?.media) for (const m of prev.media) if (!rec.media.some(x => x.src === m.src)) rec.media.push(m);
       items.set(key, { ...(prev || {}), ...rec, key });
