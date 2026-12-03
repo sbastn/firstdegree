@@ -58,6 +58,7 @@
   #done { position: absolute; left: 50%; bottom: 40px; transform: translateX(-50%); z-index: 3; border: 0; border-radius: 999px; padding: 26px 40px;
     font: 600 28px/1.2 -apple-system, "Helvetica Neue", sans-serif; color: #fff; background: #1f5a4f; white-space: nowrap;
     box-shadow: 0 20px 50px -18px rgba(0,0,0,.55), 0 3px 10px rgba(0,0,0,.18); font-variant-numeric: tabular-nums; }
+  #done .detail { font-weight: 400; opacity: .85; }
 
   #pwin { width: 960px; height: 1110px; background: #edecea; }
   #pwin .bar { height: 78px; gap: 12px; padding: 0 28px; }
@@ -331,7 +332,8 @@ async function render(t) {
   $("#feed").style.transform = `translateY(${-scrolled * V.feedMax}px)`;
   const cp = scrolled ** 1.05, saved = t >= T.click + .05;
   const done = $("#done");
-  done.textContent = saved ? `Saved ${capture.total} items` : `Done doomscrolling · ${Math.max(4, Math.round(capture.total * cp))} items, ${Math.max(1, Math.round(capture.kept * cp))} from your people`;
+  done.innerHTML = saved ? `Saved<span class="detail"> · open in the next tab</span>`
+    : `Open 1st degree<span class="detail"> · ${Math.max(1, Math.round(capture.kept * cp))} of ${Math.max(4, Math.round(capture.total * cp))} from your network</span>`;
   done.style.background = saved ? "#2b2b2b" : "#1f5a4f";
   done.style.transform = `translateX(-50%) scale(${1 - .06 * Math.sin(Math.PI * seg(t, T.click - .1, T.click + .12))})`;
 

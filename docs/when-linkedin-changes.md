@@ -1,6 +1,6 @@
 # When LinkedIn changes its feed
 
-The watcher (`extension/watcher.js`) reads text, not class names, because LinkedIn's feed markup is obfuscated. If **Done doomscrolling** stays at 0 items, or your people's items come back without links, one of these has changed:
+The watcher (`extension/watcher.js`) reads text, not class names, because LinkedIn's feed markup is obfuscated. If the **Open 1st degree** button stays at 0 of 0, or your people's items come back without links, one of these has changed:
 
 - Feed items are `main [role="listitem"]` whose text starts with "Feed post".
 - Line 2 is a social-action header ("Name commented", "Name likes this", "Name reposted"), a label ("Suggested", "Promoted"), or the author.

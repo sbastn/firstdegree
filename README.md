@@ -17,8 +17,8 @@ It's a personal tool that reads only what your own browser shows you while you s
 ## Capture your feed
 
 1. Click **1st degree** in the toolbar, then **Capture**. Your feed opens in a new tab.
-2. Scroll as far as you like without reloading. The **Done doomscrolling** button at the bottom counts what it has seen.
-3. Click **Done doomscrolling**. The viewer opens in the next tab with the new items, then saves profile photos and post images in the background, because LinkedIn's image links expire.
+2. Scroll as far as you like without reloading. The **Open 1st degree** button at the bottom counts what it has seen, and how much of it is from your network.
+3. Click **Open 1st degree**. The viewer opens in the next tab with the new items, then saves profile photos and post images in the background, because LinkedIn's image links expire.
 
 Click **Open 1st degree** in the toolbar to see your network any time.
 

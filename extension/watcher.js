@@ -254,6 +254,7 @@
       font: "600 15px/1.2 -apple-system, system-ui, sans-serif", color: "#fff", background: bg,
       border: "0", borderRadius: "999px", padding: "14px 20px", cursor: "pointer",
       boxShadow: "0 10px 30px -10px rgba(0,0,0,.45), 0 2px 6px rgba(0,0,0,.15)",
+      fontVariantNumeric: "tabular-nums", // counts change every scan; keep the pill from jittering
     });
     return b;
   };
@@ -270,10 +271,18 @@
     bar.style.left = r?.width ? `${r.left + r.width / 2}px` : "50%";
   };
   addEventListener("resize", place);
+  // What the click does, in bold, then a lighter status. Built from nodes, not innerHTML,
+  // which LinkedIn's Trusted Types policy may block.
+  const show = (main, detail = "") => {
+    const d = Object.assign(document.createElement("span"), { textContent: detail ? ` · ${detail}` : "" });
+    d.style.fontWeight = "400"; d.style.opacity = ".85";
+    btn.replaceChildren(main, d);
+  };
+  // The total moves even when nothing from your network turns up, so you can see it's working.
   const label = () => {
     const f = finalize();
     const mine = f.filter(r => r.actor || ["1st", "Following"].includes(r.author?.degree)).length;
-    btn.textContent = `Done doomscrolling · ${f.length} items, ${mine} from your network`;
+    show("Open 1st degree", `${mine} of ${f.length} from your network`);
   };
   more.addEventListener("click", () => {
     window.__fd.saved = null;
@@ -285,7 +294,7 @@
     if (window.__fd.saving || window.__fd.saved) return;
     const cap = capture();
     window.__fd.saving = true; window.__fd.failed = false;
-    btn.textContent = `Saving ${cap.items.length} items…`;
+    show("Saving…");
     btn.style.background = "#2b2b2b";
     window.postMessage({ source: "firstdegree", type: "capture", capture: cap }, location.origin);
   });
@@ -294,13 +303,13 @@
     if (e.data.ok) {
       window.__fd.saving = false;
       window.__fd.saved = { items: e.data.items, at: new Date().toISOString() };
-      btn.textContent = `Saved ${e.data.items} items · open in the next tab`;
+      show("Saved", "open in the next tab");
       btn.style.cursor = "default";
       more.hidden = false;
     } else {
       // Keep everything captured so far: another click tries again.
       window.__fd.saving = false; window.__fd.failed = true;
-      btn.textContent = `Couldn’t save: ${e.data.error}. Click to try again.`;
+      show("Couldn’t save", `${e.data.error}. Click to try again.`);
       btn.style.background = "#8a1c1c";
     }
   });
