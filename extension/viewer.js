@@ -221,7 +221,7 @@ const EXT = !!globalThis.chrome?.runtime?.id;
   });
 
   // ---------- an item ----------
-  const NEW = `<span class="new" title="New in your latest capture"><span class="sr">New</span></span>`;
+  const NEW = `<span class="new" title="First seen in your latest capture">new</span>`;
   function itemHTML(it) {
     const p = state.people.get(it.person);
     const head = `<p class="head"><span class="name">${hl(p.name)}</span>${timeHTML(it)}${it.fresh ? NEW : ""}</p>${it.type === "post" ? "" : `<p class="act">${action(it)}</p>`}`;

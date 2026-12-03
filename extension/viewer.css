@@ -89,11 +89,11 @@ main { flex: 1; min-height: 0; padding: 40px var(--gutter) 0; }
 }
 a.item:hover, a.item:focus-visible { background: var(--hover); outline: none; }
 .item .avatar { margin-top: -8px; }
-.head { display: flex; align-items: baseline; gap: 28px; }
+.head { display: flex; align-items: baseline; gap: 6px; }
+.head > * + *::before { content: "·"; margin-right: 6px; color: var(--quiet); }
 .name { font-weight: 700; }
 .time { white-space: nowrap; }
-.new { width: 8px; height: 8px; border-radius: 50%; background: var(--ink); align-self: center; flex: none; margin-left: -16px; }
-.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.new { white-space: nowrap; }
 .act { color: var(--quiet); margin-top: 2px; }
 .text { margin-top: 14px; white-space: pre-line; overflow-wrap: anywhere;
   display: -webkit-box; -webkit-line-clamp: 8; -webkit-box-orient: vertical; overflow: hidden; }

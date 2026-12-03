@@ -6,7 +6,7 @@ So the viewer places a reaction at its post's date, shows no time next to it, an
 
 ## Consequences
 
-A like seen today on a post from three weeks ago sits three weeks down the timeline. To keep recent activity visible, items first seen in the latest capture get a "new" dot, whatever their date.
+A like seen today on a post from three weeks ago sits three weeks down the timeline. To keep recent activity visible, items first seen in the latest capture are labeled "new", whatever their date.
 
 Reactions inherit the post's rough date: "1w" can mean 7 to 13 days (#4).
 
