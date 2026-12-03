@@ -154,7 +154,11 @@
     }
     rec.author.headline = lines[hlIdx] && !TIME.test(lines[hlIdx]) ? lines[hlIdx] : "";
 
-    const tIdx = lines.findIndex((l, k) => k > i && k < i + 9 && TIME.test(l));
+    // The post's time ("1w •", "3d • Edited •") sits under the author, after a headline and
+    // sometimes badges or a "Visit my website" link, so the gap varies. Search a wider stretch
+    // after the author's line, and only take short lines, so post text starting "2h ago…" isn't read as one.
+    const from = Math.max(i, dIdx, gIdx);
+    const tIdx = lines.findIndex((l, k) => k > from && k < from + 14 && TIME.test(l) && (l.length <= 12 || /•$/.test(l)));
     if (tIdx > 0) { rec.ago = lines[tIdx].match(TIME)[0]; rec.date = ago(lines[tIdx]); }
     // "Join" is the group's button, not the author's, so it says nothing about following them.
     const btn = lines.slice(i, (tIdx > 0 ? tIdx : i + 6) + 2).find(l => l === "Follow" || l === "Connect" || l === "Join");

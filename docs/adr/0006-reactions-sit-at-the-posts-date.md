@@ -11,3 +11,5 @@ A like seen today on a post from three weeks ago sits three weeks down the timel
 Reactions inherit the post's rough date: "1w" can mean 7 to 13 days (#4).
 
 The stored data doesn't change: a reaction's `date` is still its capture date, next to `postDate` and `firstSeen`. Only the viewer places it differently.
+
+Boosted posts show "Promoted by …" where the post's age would be. Their date comes from the post's link instead: a LinkedIn post id's top bits are its creation time in milliseconds (`id >> 22`).

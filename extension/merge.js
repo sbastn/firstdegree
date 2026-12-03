@@ -36,7 +36,17 @@ function firstLine(text, n = 140) {
 // 2: "• Following" counts as someone you follow.
 // 3: group posts are filed under their author, not the group.
 // 4: capture times keep their "Z", so they read as UTC rather than local time.
-export const VERSION = 4;
+// 5: posts without a time on the page take it from their link.
+export const VERSION = 5;
+
+// A post's id holds when it was created: its top bits are milliseconds since 1970.
+// Boosted posts show "Promoted by …" where the time ("1w") would be, so this is their only date.
+function linkTime(url) {
+  const id = (url || "").match(/urn:li:(?:activity|ugcPost|share):(\d+)/)?.[1];
+  if (!id) return null;
+  const t = Number(BigInt(id) >> 22n);
+  return t > Date.UTC(2010, 0) && t < Date.now() + 864e5 ? new Date(t).toISOString() : null;
+}
 
 const FOLLOWING = /^•\s*Following$/;
 const INLINE_DEGREE = /^(.+?)\s*•\s*(1st|2nd|3rd\+|Following)$/;
@@ -76,7 +86,10 @@ export function merge(data, cap, me) {
     const k = JSON.stringify(key(item));
     const old = list.find(x => JSON.stringify(key(x)) === k);
     if (!old) list.push(item);
-    else if (item.media?.length && !old.media?.length) old.media = item.media; // a later capture saw images that hadn't loaded before
+    else {
+      if (item.media?.length && !old.media?.length) old.media = item.media; // a later capture saw images that hadn't loaded before
+      if (item.postDate && !old.postDate) old.postDate = item.postDate; // or read the post's time an earlier one missed
+    }
   }
 
   // A link guessed from page data can leak across items. Any link attached to more
@@ -127,15 +140,15 @@ export function merge(data, cap, me) {
       actors = actors.filter(x => !SELF.has(x.name.toLowerCase()));
       if (!actors.length) continue;
       stats.network_activity++;
-      const snippet = firstLine(text);
+      const snippet = firstLine(text), postDate = date ?? linkTime(link);
       for (const x of actors) {
         const p = person(x.name, x.url, adeg === "1st" || adeg == null ? "connection" : "following", "", x.avatar || "");
         if (action === "comment") {
-          add(p.comments, { date: r.commentDate || capturedAt, postDate: date, firstSeen: capturedAt,
+          add(p.comments, { date: r.commentDate || capturedAt, postDate, firstSeen: capturedAt,
             text: r.comment || "", onPostBy: name, ...inGroup, snippet, url: link, media },
           c => [c.url || c.snippet, c.text]);
         } else {
-          add(p.reactions, { date: capturedAt, postDate: date, firstSeen: capturedAt, kind: action,
+          add(p.reactions, { date: capturedAt, postDate, firstSeen: capturedAt, kind: action,
             onPostBy: name, ...inGroup, snippet, url: link, media },
           c => [c.url || c.snippet, c.kind]);
         }
