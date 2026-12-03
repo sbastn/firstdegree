@@ -7,7 +7,16 @@ const FEED = "https://www.linkedin.com/feed/";
 async function watched() { return (await chrome.storage.session.get("watch")).watch || []; }
 async function setWatched(ids) { await chrome.storage.session.set({ watch: ids }); }
 
+// Already on the feed: watch that tab rather than opening another. The host permission
+// is what lets us read a LinkedIn tab's URL; both scripts are safe to add twice.
 async function startCapture() {
+  const [active] = await chrome.tabs.query({ active: true, lastFocusedWindow: true });
+  if (active?.url?.startsWith(FEED)) {
+    const ids = await watched();
+    if (!ids.includes(active.id)) await setWatched([...ids, active.id]);
+    if (active.status === "complete") await inject(active.id);
+    return;
+  }
   const tab = await chrome.tabs.create({ url: FEED });
   await setWatched([...(await watched()), tab.id]);
 }
