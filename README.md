@@ -35,3 +35,13 @@ Click **Open 1st degree** in the toolbar to see your network any time.
 Everything is stored in the extension, in this Chrome profile: the merged network, every raw capture and the saved images. Removing the extension deletes it, so use **Export backup** at the bottom of Stats now and then. **Import backup** restores one.
 
 Backups (`firstdegree-backup-*.json`) hold other people's names, photos and posts, so keep them out of commits; they're gitignored here.
+
+## Tests
+
+```bash
+node --test
+```
+
+Needs Node 22 or later and nothing installed. The tests run the real `extension/watcher.js` over made-up feed items in `fixtures/feed.mjs`, one for each shape of post, then run `extension/merge.js` over what it read. When LinkedIn changes its feed, see [docs/when-linkedin-changes.md](docs/when-linkedin-changes.md).
+
+One test also loads the extension into a headless Google Chrome and goes through a whole capture against a fake feed served on your machine: it sets your name, clicks **Capture** and **Open 1st degree**, and checks what the viewer saves and shows. Chrome is told that `www.linkedin.com` and `*.licdn.com` are the fake site and that every other host doesn't exist, so the test never reaches LinkedIn. It needs `openssl` for a throwaway certificate, and it's skipped when Chrome isn't installed; set `CHROME=/path/to/chrome` if it's somewhere else.

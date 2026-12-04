@@ -6,6 +6,12 @@
       "runtimeExecutable": "python3",
       "runtimeArgs": ["-m", "http.server", "4600"],
       "port": 4600
+    },
+    {
+      "name": "itsseb-preview",
+      "runtimeExecutable": "env",
+      "runtimeArgs": ["ASDF_NODEJS_VERSION=22.23.2", "npm", "--prefix", "/Users/sbastn/projects/itsseb", "run", "preview", "--", "--port", "4322"],
+      "port": 4322
     }
   ]
 }

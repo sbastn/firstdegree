@@ -9,4 +9,4 @@ The watcher (`extension/watcher.js`) reads text, not class names, because Linked
 - Each post's link comes from its reaction button's binding in the React props (`…ReactionStateBindingKey…`). React can attach it after the item renders, so items without one are looked at again on every scan. A link claimed by two different posts (by actor, action, author and first line of text) is dropped.
 - The reactions count reads `190 reactions` or `Antonio Elena and 190 others reacted`; either ends the post text.
 
-Print one item's lines with `li.innerText.split('\n')` in the feed tab's console and compare them with these. After changing the watcher, click the reload icon on the extension's card in `chrome://extensions`.
+Print one item's lines with `li.innerText.split('\n')` in the feed tab's console and compare them with these. Add the new shape to `fixtures/feed.mjs`, with every name and word replaced by made-up ones (ADR 0004), and check the fix with `node --test`. After changing the watcher, click the reload icon on the extension's card in `chrome://extensions`.
