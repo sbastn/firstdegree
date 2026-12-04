@@ -107,10 +107,11 @@
     return out;
   }
 
-  // "A and B like this", "A, B and C like this", "A and 3 others like this" name several
-  // people. Credentials after a comma ("Sayan, PhD") stay with their name.
+  // "A and B like this", "A, B and C like this", "A and 3 others like this",
+  // "A and 1 other connection like this" name several people; "1 other connection" alone
+  // names nobody. Credentials after a comma ("Sayan, PhD") stay with their name.
   function splitNames(s) {
-    const head = s.replace(/\s+and\s+\d+\s+others?$/i, "");
+    const head = s.replace(/(?:^|\s+and\s+)[\d,.]+\s+other(?:s|\s+connections?)?$/i, "");
     const parts = head.split(/,\s+|\s+and\s+/).map(clean).filter(Boolean);
     const out = [];
     for (const part of parts) {

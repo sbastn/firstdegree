@@ -16,9 +16,11 @@ export function slug(name, url) {
   return s.replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "");
 }
 
-// "A and B", "A, B and C", "A and 3 others" -> the named people. Keeps "Sayan, PhD" together.
+// "A and B", "A, B and C", "A and 3 others", "A and 1 other connection" -> the named people.
+// A header that is only a count ("1 other connection") names nobody. Keeps "Sayan, PhD" together.
+const OTHERS = /(?:^|\s+and\s+)[\d,.]+\s+other(?:s|\s+connections?)?$/i;
 export function splitNames(s) {
-  const head = (s || "").replace(/\s+and\s+\d+\s+others?$/i, "");
+  const head = (s || "").replace(OTHERS, "");
   const out = [];
   for (const part of head.split(/,\s+|\s+and\s+/).map(x => x.trim()).filter(Boolean)) {
     if (out.length && /^(?:PhD|MBA|CFA|PMP|MD|Jr\.?|Sr\.?|[A-Z]{2,6})$/.test(part)) out[out.length - 1] += ", " + part;
@@ -40,7 +42,8 @@ function firstLine(text, n = 140) {
 // 6: a repost with thoughts credits the original's author, not only the reposter.
 // 7: the "Name and 190 others reacted" footer isn't post text, and a post re-rendered with
 //    different text keeps its link.
-export const VERSION = 7;
+// 8: "and 1 other connection" in a header is a count, not a person.
+export const VERSION = 8;
 
 // A post's id holds when it was created: its top bits are milliseconds since 1970.
 // Boosted posts show "Promoted by …" where the time ("1w") would be, so this is their only date.
@@ -179,7 +182,8 @@ export function merge(data, cap, me) {
       // Someone in your network acted on a post. LinkedIn shows these for people
       // you're connected to or follow; without a badge, assume a connection.
       // A grouped header ("A and B like this") becomes one entry per person.
-      let actors = r.actors?.length ? r.actors : splitNames(actor).map(n => ({ name: n }));
+      // Watchers before VERSION 8 kept "1 other connection" as an actor.
+      let actors = r.actors?.length ? r.actors.filter(x => !OTHERS.test(" and " + x.name)) : splitNames(actor).map(n => ({ name: n }));
       if (actors.length === 1 && !r.actors?.length) actors = [{ name: actors[0].name, url: aurl, avatar: a.avatar || "" }];
       actors = actors.filter(x => !SELF.has(x.name.toLowerCase()));
       if (!actors.length) continue;
